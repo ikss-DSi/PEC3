@@ -1,27 +1,46 @@
 # ==============================================================================
-# 7. MIS PREGUNTAS (añadir al final de hotel_bookings.R)
-# Ejecutar DESPUÉS de todo el notebook (secciones 1 a 6): usa x, is_local y dia.
+# 7. MIS PREGUNTAS
+# Ejecuto este script después del notebook hotel_bookings.R (secciones 1 a 6),
+# porque uso las tablas x, is_local y dia que crea el notebook.
+# Antes de empezar reinicio R y compruebo que nrow(x) da 117.395. Si sale otro
+# número, he vuelto a cargar los datos sin limpiar.
 # ==============================================================================
 
-library(tidyverse)
+# Paquetes ---------------------------------------------------------------------
+# Los cargo todos aquí arriba para ver de un vistazo qué necesita el script.
+# La primera vez instalo los que faltan, uno por línea:
+# install.packages("countrycode")
+# install.packages("patchwork")
+# install.packages("gridExtra")
+# install.packages("jsonlite")
+library(tidyverse)    # preparo las tablas con dplyr y dibujo con ggplot2
+library(lubridate)    # trabajo con fechas: semanas, meses y día de la semana
+library(countrycode)  # paso los códigos ISO de país a nombres en español
+library(patchwork)    # junto el marimekko y su tabla en una sola figura
+library(gridExtra)    # convierto la tabla en un objeto que se puede dibujar
+library(jsonlite)     # exporto los datos que lee la página web
 
 # Preparación común ------------------------------------------------------------
-# En la sección 4, is_canceled se convirtió en factor: lo paso a número 0/1
+# El notebook convirtió is_canceled en factor en la sección 4, así que lo paso
+# a número: 0 no cancelada, 1 cancelada. Así puedo calcular tasas con mean().
 x$cancel <- as.numeric(as.character(x$is_canceled))
-# Meses en orden de calendario (por defecto R los ordena alfabéticamente)
+# Ordeno los meses como en el calendario, porque R los ordena por abecedario.
 x$mes <- factor(x$arrival_date_month, levels = month.name)
-# Un color fijo para cada hotel en TODAS las gráficas (seguro para daltonismo)
+# Doy un color fijo a cada hotel en todas las gráficas: naranja el City y azul
+# el Resort. Se distinguen también con daltonismo.
 col_hotel <- c("City Hotel" = "#E07B39", "Resort Hotel" = "#2A7FBA")
-# Colores de cancelación elegidos por Rodrigo: rojo = cancelado, gris = no cancelado
+# Para la cancelación elegí rojo y gris: el rojo llama la atención sobre lo que
+# se pierde y el gris deja en segundo plano lo que sí llega.
 col_estado <- c("No cancelado" = "#C8C8C8", "Cancelado" = "#E15759")
 
 # ------------------------------------------------------------------------------
 # P1. ¿Las reservas con niños se concentran en las vacaciones escolares?
-# Hipótesis: sí, en julio y agosto, y más en el Resort que en el City.
-# Uso % de reservas con niños (no el número) porque en verano hay más reservas
-# de todo tipo; con el % veo si las familias pesan más, no solo si hay más gente.
-# Solo reservas no canceladas: el artículo (p. 45) avisa de que personas y país
-# son más fiables en las que llegaron al check-in.
+# Mi hipótesis: sí, en julio y agosto, y más en el Resort que en el City.
+# Uso el % de reservas con niños y no el número, porque en verano hay más
+# reservas de todo tipo. Con el % veo si las familias pesan más, no solo si hay
+# más gente.
+# Me quedo con las reservas no canceladas, porque el artículo (p. 45) avisa de
+# que las personas y el país son más fiables en las que llegaron al check-in.
 # ------------------------------------------------------------------------------
 x$con_ninos <- (x$children + x$babies) > 0
 
@@ -42,7 +61,8 @@ g <- ggplot(p1, aes(x = mes, y = pct_ninos, colour = hotel, group = hotel)) +
        x = NULL, y = "% de reservas con niños", colour = NULL)
 print(g)
 
-# P1b. ¿Cambia el calendario según el país? Portugal frente a Reino Unido
+# P1b. ¿Cambia el calendario según el país? Comparo Portugal con Reino Unido.
+# Cada línea suma 100 %, así que comparo cuándo viajan y no cuántos son.
 p1b <- x %>%
   filter(cancel == 0, con_ninos, country %in% c("PRT", "GBR")) %>%
   count(country, mes) %>%
@@ -63,17 +83,18 @@ print(g)
 
 # ------------------------------------------------------------------------------
 # P2. ¿Los clientes portugueses cancelan más que los extranjeros?
-# (P2a a P2e van justo después de este bloque)
-# Hipótesis: sí, porque viajar cerca se decide y se deshace más fácil.
-# Validación: separo por tipo de depósito para ver si la diferencia se mantiene.
+# Mi hipótesis: sí, porque un viaje cerca de casa se decide y se deshace más
+# fácil. Para comprobarlo separo por tipo de depósito y miro si la diferencia
+# se mantiene. Las variantes P2a a P2e van justo después.
 # ------------------------------------------------------------------------------
-# Tasa general
+# Tasa de cancelación general de cada origen
 x %>%
   filter(!is.na(is_local)) %>%
   group_by(is_local) %>%
   summarise(tasa_cancel = round(mean(cancel) * 100, 1), n = n())
 
-# Tasa por tipo de depósito (segunda explicación posible, para después de P2c)
+# Tasa por tipo de depósito. Es la segunda explicación posible y la miro
+# después de descartar el hotel en P2c.
 p2 <- x %>%
   filter(!is.na(is_local)) %>%
   group_by(is_local, deposit_type) %>%
@@ -97,10 +118,11 @@ g <- ggplot(p2, aes(x = deposit_type, y = tasa, fill = is_local)) +
 print(g)
 
 # ------------------------------------------------------------------------------
-# P2a. Gráfica del notebook mejorada: ¿Cancelan más los clientes portugueses?
-# Cambios frente al original: leyenda con palabras, rojo = cancelado y gris = no
-# cancelado, % de canceladas dentro de la barra, total de cada grupo en el eje,
-# NA explicados como "Sin país (NULL)" y nota con la advertencia del artículo.
+# P2a. Mejoro la gráfica del notebook: ¿cancelan más los clientes portugueses?
+# Cambié la leyenda por palabras, puse el rojo para lo cancelado y el gris para
+# lo demás, escribí el % cancelado dentro de la barra y el total de cada grupo
+# en el eje. Los NA los llamo «Sin país (NULL)» y la nota recoge el aviso del
+# artículo sobre el país.
 # ------------------------------------------------------------------------------
 canc_origen <- x %>%
   mutate(origen = case_when(is_local == "Portugal Resident" ~ "Portugal",
@@ -112,7 +134,7 @@ canc_origen <- x %>%
   mutate(total = sum(n), pct = n / total * 100) %>%
   ungroup() %>%
   mutate(origen = factor(origen, levels = c("Extranjero", "Portugal", "Sin país (NULL)")),
-         # "No cancelado" primero para que quede arriba y "Cancelado" abajo
+         # pongo primero «No cancelado» para que quede arriba y lo cancelado abajo
          estado = factor(estado, levels = c("No cancelado", "Cancelado")))
 
 totales <- canc_origen %>% distinct(origen, total)
@@ -137,11 +159,11 @@ g <- ggplot(canc_origen, aes(x = origen, y = pct, fill = estado)) +
 print(g)
 
 # ------------------------------------------------------------------------------
-# P2b. Marimekko del notebook mejorado: cancelación por hotel
-# Cambios: color = cancelado / no cancelado (antes repetía el hotel), % y número
-# de reservas dentro de cada bloque, y el ancho explicado en el eje X.
-# Lo construyo con geom_rect para controlar anchos y etiquetas.
-# Ancho de la columna = % de reservas del hotel; alto = % canceladas o no.
+# P2b. Mejoro el marimekko del notebook: cancelación por hotel.
+# En el original el color repetía el hotel, así que lo uso para cancelado o no.
+# Escribo el % y el número de reservas dentro de cada bloque y explico el ancho
+# en el eje X: el ancho es el peso del hotel y el alto, el % cancelado.
+# Lo construyo con geom_rect porque así controlo los anchos y las etiquetas.
 # ------------------------------------------------------------------------------
 mk <- x %>%
   mutate(estado = ifelse(cancel == 1, "Cancelado", "No cancelado")) %>%
@@ -158,7 +180,7 @@ anchos <- mk %>%
 mk <- mk %>%
   left_join(anchos, by = c("hotel", "total")) %>%
   mutate(estado = factor(estado, levels = c("Cancelado", "No cancelado"))) %>%
-  arrange(hotel, estado) %>%                 # Cancelado abajo
+  arrange(hotel, estado) %>%                 # lo cancelado queda abajo
   group_by(hotel) %>%
   mutate(ymax = cumsum(pct), ymin = ymax - pct) %>%
   ungroup() %>%
@@ -189,28 +211,30 @@ print(g)
 
 # ------------------------------------------------------------------------------
 # P2c. Variable de confusión: ¿cancelan más los portugueses, o cancela más el
-# City Hotel y los portugueses, como van sobre todo allí, lo heredan?
+# City Hotel y los portugueses lo heredan porque van sobre todo allí?
 #
-# Cómo surgió la pregunta: en la gráfica de países vi que dos tercios de las
-# reservas portuguesas van al City Hotel. En el marimekko vi que el City Hotel
-# cancela más (42 % frente a 28 %). Si las dos cosas son ciertas, el 58 % de
-# Portugal podría deberse al hotel y no al origen del cliente.
+# La pregunta salió de dos gráficas. En la de países vi que dos tercios de las
+# reservas portuguesas van al City Hotel. En el marimekko vi que el City cancela
+# más: 42 % frente a 28 %. Si las dos cosas son ciertas, el 58 % de Portugal
+# podría venir del hotel y no del origen del cliente.
 #
-# Cómo se comprueba: comparo Portugal frente a extranjeros DENTRO de cada hotel.
-# - Si dentro de cada hotel la diferencia desaparece -> era el hotel (confusión).
-# - Si se mantiene en los dos hoteles -> el origen pesa por sí mismo.
+# Para comprobarlo comparo Portugal con los extranjeros dentro de cada hotel.
+# Si la diferencia desaparece, era el hotel. Si se mantiene en los dos, el
+# origen pesa por sí mismo.
 # La línea discontinua es la tasa media de cada hotel: si solo importara el
-# hotel, las dos barras de cada panel estarían cerca de esa línea.
+# hotel, las dos barras de cada panel quedarían cerca de esa línea.
+# Resultado: la diferencia se mantiene (City 67 % frente a 27 %, Resort 43 %
+# frente a 17 %), así que descarto que el hotel la explique.
 # ------------------------------------------------------------------------------
 
-# 1) Composición: ¿qué % de cada hotel son reservas portuguesas?
+# Primero miro la composición: ¿qué % de cada hotel son reservas portuguesas?
 x %>%
   filter(!is.na(is_local)) %>%
   count(hotel, is_local) %>%
   group_by(hotel) %>%
   mutate(pct = round(n / sum(n) * 100, 1))
 
-# 2) Tasa de cancelación por hotel y origen
+# Después, la tasa de cancelación por hotel y origen
 conf <- x %>%
   filter(!is.na(is_local)) %>%
   mutate(origen = ifelse(is_local == "Portugal Resident", "Portugal", "Extranjero")) %>%
@@ -247,12 +271,11 @@ g <- ggplot(conf, aes(x = origen, y = tasa)) +
 print(g)
 
 # ------------------------------------------------------------------------------
-# P2d. Alternativa al marimekko por país (candidata para el HTML)
-# Barras horizontales ordenadas por % cancelado: Portugal en rojo, resto en gris,
-# n al lado de cada barra y línea con la media de todos los países mostrados.
-# Con 15 categorías se lee mejor que el marimekko, donde PRT aplasta al resto.
+# P2d. Alternativa al marimekko por país. Es la gráfica que va en el PDF.
+# Elegí barras horizontales ordenadas por % cancelado, con Portugal en rojo, el
+# resto en gris y el número de reservas al lado de cada barra. Con 15 países se
+# lee mejor que el marimekko, donde Portugal aplasta al resto.
 # ------------------------------------------------------------------------------
-library(countrycode)
 
 canc_pais <- x %>%
   filter(!is.na(country)) %>%
@@ -260,11 +283,13 @@ canc_pais <- x %>%
   summarise(tasa = mean(cancel) * 100, n = n(), .groups = "drop") %>%
   filter(n >= 1000) %>%
   mutate(nombre = countrycode(country, origin = "iso3c", destination = "cldr.name.es"),
-         nombre = ifelse(country == "CHN", "China", nombre),   # por si algún código no se traduce
+         nombre = ifelse(is.na(nombre), country, nombre),   # si un código no se traduce, dejo el código
          nombre = reorder(nombre, tasa),
          destacado = ifelse(country == "PRT", "Portugal", "Resto"))
 
-# Dos medias de referencia: con y sin Portugal (Portugal arrastra la media general)
+# Pongo dos medias: con Portugal (38 %) y sin Portugal (22,8 %). Con una sola
+# media, Portugal la arrastraba hacia arriba y parecía menos raro de lo que es.
+# La distancia entre las dos líneas enseña justo ese efecto.
 media_con <- x %>%
   filter(country %in% canc_pais$country) %>%
   summarise(m = mean(cancel) * 100) %>% pull(m)
@@ -307,17 +332,14 @@ print(g)
 
 
 # ------------------------------------------------------------------------------
-# P2e. Marimekko por país ordenado + tabla al lado (idea de Rodrigo)
-# Problema del original: las etiquetas de % se amontonan en los países pequeños.
-# Solución: en el gráfico solo se rotula el % cancelado en los países anchos
-# (>= 5 % de las reservas) y TODOS los valores van en una tabla al lado, en el
-# mismo orden que las columnas (de más a menos cancelación).
-# La tabla además traduce los códigos ISO y sirve de versión accesible del gráfico.
-# Paquetes nuevos (solo la primera vez): install.packages("patchwork")
-#                                        install.packages("gridExtra")
+# P2e. Marimekko por país ordenado, con una tabla al lado (idea mía).
+# En el original las etiquetas de % se amontonan en los países pequeños. Por
+# eso solo rotulo el % cancelado en los países anchos (5 % de las reservas o
+# más) y pongo todos los valores en una tabla al lado, en el mismo orden que las
+# columnas, de más a menos cancelación.
+# La tabla además traduce los códigos ISO y sirve de versión accesible, como
+# propone Carmen Torrecillas.
 # ------------------------------------------------------------------------------
-library(patchwork)
-library(gridExtra)
 
 mkp <- x %>%
   filter(!is.na(country)) %>%
@@ -329,7 +351,8 @@ mkp <- x %>%
   mutate(share = n / sum(n) * 100,
          xmax = cumsum(share), xmin = xmax - share, xmid = (xmin + xmax) / 2)
 
-# Dos rectángulos por país: cancelado abajo (0 a tasa) y no cancelado arriba
+# Dibujo dos rectángulos por país: lo cancelado abajo, de 0 a la tasa, y lo
+# no cancelado arriba, de la tasa a 100.
 rects <- bind_rows(
   mkp %>% transmute(country, xmin, xmax, xmid, share, ymin = 0,    ymax = tasa, estado = "Cancelado"),
   mkp %>% transmute(country, xmin, xmax, xmid, share, ymin = tasa, ymax = 100,  estado = "No cancelado"))
@@ -350,7 +373,7 @@ g_mk <- ggplot(rects) +
         axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = 8)) +
   labs(x = "País (ancho = n.º de reservas)", y = "% de reservas del país", fill = NULL)
 
-# Tabla con los mismos países y en el mismo orden
+# Tabla con los mismos países y en el mismo orden que las columnas
 coma <- function(v) format(round(v, 1), nsmall = 1, decimal.mark = ",")
 tabla <- mkp %>%
   mutate(pais = countrycode(country, origin = "iso3c", destination = "cldr.name.es"),
@@ -372,13 +395,18 @@ g <- g_mk + wrap_elements(tg) +
                   subtitle = "Países con al menos 1.000 reservas, ordenados de más a menos cancelación",
                   caption = "El país se confirma en el check-in (Antonio et al., 2019, p. 45).")
 print(g)
-# Consejo: amplía el panel Plots (botón Zoom) o exporta en 1400 x 700 px para que quepa la tabla.
+# Para que quepa la tabla amplío el panel Plots con el botón Zoom, o exporto la
+# figura a 1400 x 700 píxeles.
 
 
 # ------------------------------------------------------------------------------
 # P3. En las reservas con niños (sin contar bebés), ¿viajan 1 o 2 adultos?
-# Hipótesis: casi siempre 2 adultos.
-# Límite: los datos no dicen parentesco ni sexo; "1 adulto" no es "padre/madre".
+# Mi hipótesis: casi siempre 2 adultos.
+# El límite es que los datos no dicen parentesco ni sexo, así que «1 adulto» no
+# significa padre o madre.
+# Ojo: aquí solo hay reservas no canceladas, así que esta gráfica no dice nada
+# sobre si las familias cancelan más o menos. (Me equivoqué al leerla así: en el
+# Resort las familias cancelan más, 35,9 % frente a 27,2 %.)
 # ------------------------------------------------------------------------------
 p3 <- x %>%
   filter(cancel == 0, children > 0) %>%
@@ -399,8 +427,11 @@ g <- ggplot(p3, aes(x = factor(adults), y = pct, fill = hotel)) +
 print(g)
 
 # ------------------------------------------------------------------------------
-# P4 (surgida con IA, comprobada aquí). ¿Por qué tantas cancelaciones el mismo día?
-# reservation_status_date = día en que se canceló (para las canceladas).
+# P4. ¿Por qué hay tantas cancelaciones el mismo día?
+# Esta pregunta me la propuso la IA y la compruebo aquí; va en la tabla de uso
+# de la IA. En las reservas canceladas, reservation_status_date es el día en que
+# se canceló, no el día de llegada. Por eso el 21-10-2015 no es un pico de
+# llegadas: el pico de llegadas es el 5-12-2015.
 # ------------------------------------------------------------------------------
 x$fecha_estado <- as.Date(as.character(x$reservation_status_date))
 
@@ -414,7 +445,7 @@ g <- ggplot(canc_dia, aes(x = fecha_estado, y = n)) +
        x = "Día de la cancelación", y = "Reservas canceladas")
 print(g)
 
-# ¿Quién canceló el 21-10-2015?
+# ¿Quién canceló el 21-10-2015? Miro hotel, depósito, segmento, país y agencia
 dia_raro <- x %>% filter(cancel == 1, fecha_estado == as.Date("2015-10-21"))
 nrow(dia_raro)
 table(dia_raro$hotel)
@@ -422,29 +453,29 @@ table(dia_raro$deposit_type)
 table(dia_raro$market_segment)
 head(sort(table(dia_raro$country), decreasing = TRUE), 5)
 head(sort(table(dia_raro$agent), decreasing = TRUE), 5)
-table(dia_raro$dia)            # ¿para qué días de llegada eran?
+table(dia_raro$dia)            # para qué días de llegada eran esas reservas
 summary(dia_raro$lead_time)
 
 # ------------------------------------------------------------------------------
-# P5. Llegadas frente a cancelaciones en el tiempo (idea de Rodrigo)
-# Cada reserva se coloca en la SEMANA DE LLEGADA prevista y se separa en
-# efectiva (gris) o cancelada (rojo). Apilado: la altura total = reservas
-# previstas para esa semana; la parte roja = las que se perdieron.
-# Escala Y FIJA (sin free_y) para comparar los dos hoteles de verdad.
+# P5. Llegadas frente a cancelaciones en el tiempo (idea mía).
+# Coloco cada reserva en su semana de llegada prevista y la separo en efectiva,
+# en gris, o cancelada, en rojo. La altura total son las reservas previstas
+# para esa semana y la parte roja, las que se perdieron.
+# Uso la misma escala Y en los dos paneles, sin free_y. Con free_y cada panel
+# tenía su propio eje y dos picos muy distintos parecían iguales: engañaba.
 # Quito la primera y la última semana porque están incompletas.
 # ------------------------------------------------------------------------------
-library(lubridate)
 
 sem <- x %>%
   mutate(semana = floor_date(dia, unit = "week", week_start = 1),
          estado = factor(ifelse(cancel == 1, "Cancelado", "No cancelado"),
-                         levels = c("No cancelado", "Cancelado"))) %>%  # Cancelado abajo
+                         levels = c("No cancelado", "Cancelado"))) %>%  # lo cancelado abajo
   count(hotel, semana, estado) %>%
   filter(semana > min(semana), semana < max(semana))
 
 g <- ggplot(sem, aes(x = semana, y = n, fill = estado)) +
   geom_area(position = "stack", alpha = 0.9) +
-  facet_wrap(~ hotel, ncol = 1) +                  # escala Y común a los dos paneles
+  facet_wrap(~ hotel, ncol = 1) +                  # misma escala Y en los dos paneles
   scale_fill_manual(values = col_estado, breaks = c("Cancelado", "No cancelado")) +
   scale_x_date(date_breaks = "3 months", date_labels = "%b %Y") +
   theme_minimal() +
@@ -456,7 +487,8 @@ g <- ggplot(sem, aes(x = semana, y = n, fill = estado)) +
        x = NULL, y = "Reservas por semana", fill = NULL)
 print(g)
 
-# P5b. La misma información como % cancelado por semana (¿hay épocas peores?)
+# P5b. La misma información en % cancelado por semana, para ver si hay épocas
+# en las que se cancela más.
 tasa_sem <- sem %>%
   group_by(hotel, semana) %>%
   summarise(tasa = sum(n[estado == "Cancelado"]) / sum(n) * 100, .groups = "drop")
@@ -474,20 +506,20 @@ g <- ggplot(tasa_sem, aes(x = semana, y = tasa, colour = hotel)) +
 print(g)
 
 # ------------------------------------------------------------------------------
-# P6. ¿Más llegadas significa más ocupación? (pregunta de Rodrigo)
-# Llegadas = cuántas reservas EMPIEZAN un día. Ocupación = cuántas habitaciones
-# están ocupadas cada NOCHE. Si en el Resort la gente se queda más noches,
-# puede tener pocas llegadas y estar igual de lleno.
-# Solo reservas no canceladas (las canceladas no ocupan nada).
-# Supuesto: 1 reserva = 1 habitación. El dataset NO dice cuántas habitaciones
-# tiene cada hotel, así que no puedo calcular un % de ocupación real, solo
-# habitaciones ocupadas por noche.
+# P6. ¿Más llegadas significa más ocupación? (pregunta mía)
+# Las llegadas cuentan cuántas reservas empiezan un día; la ocupación, cuántas
+# habitaciones están ocupadas cada noche. Si en el Resort la gente se queda más
+# noches, puede tener pocas llegadas y estar igual de lleno.
+# Uso solo reservas no canceladas, porque las canceladas no ocupan nada.
+# Supongo que 1 reserva es 1 habitación. El precio de ese supuesto es que no
+# puedo dar un % de ocupación real, porque el dataset no dice cuántas
+# habitaciones tiene cada hotel: solo cuento habitaciones ocupadas por noche.
 # ------------------------------------------------------------------------------
 efect <- x %>%
   filter(cancel == 0) %>%
   mutate(noches = stays_in_week_nights + stays_in_weekend_nights)
 
-# P6a. ¿Dónde duran más las estancias? Totales por hotel
+# P6a. ¿Dónde duran más las estancias? Calculo los totales por hotel.
 efect %>%
   group_by(hotel) %>%
   summarise(reservas = n(),
@@ -495,7 +527,8 @@ efect %>%
             media_noches = round(mean(noches), 1),
             mediana_noches = median(noches))
 
-# P6b. Duración mediana por mes de llegada
+# P6b. Duración mediana por mes de llegada. Uso la mediana porque unas pocas
+# estancias muy largas inflan la media.
 dur_mes <- efect %>%
   group_by(hotel, mes) %>%
   summarise(mediana = median(noches), .groups = "drop")
@@ -512,8 +545,9 @@ g <- ggplot(dur_mes, aes(x = mes, y = mediana, colour = hotel, group = hotel)) +
        x = NULL, y = "Noches (mediana)", colour = NULL)
 print(g)
 
-# P6c. Habitaciones ocupadas cada noche
-# uncount() repite cada reserva tantas veces como noches tiene: una fila por noche
+# P6c. Habitaciones ocupadas cada noche.
+# uncount() repite cada reserva tantas veces como noches tiene, así que me queda
+# una fila por noche y basta con contarlas.
 ocup <- efect %>%
   select(hotel, dia, noches) %>%
   uncount(noches, .id = "k") %>%
@@ -528,7 +562,7 @@ g <- ggplot(ocup, aes(x = noche, y = habitaciones, colour = hotel)) +
   geom_line(linewidth = 0.4) +
   geom_hline(data = techo, aes(yintercept = max, colour = hotel),
              linetype = "dashed", linewidth = 0.5) +
-  facet_wrap(~ hotel, ncol = 1) +                 # escala Y común
+  facet_wrap(~ hotel, ncol = 1) +                 # misma escala Y en los dos paneles
   scale_colour_manual(values = col_hotel) +
   scale_x_date(date_breaks = "3 months", date_labels = "%b %Y") +
   theme_minimal() +
@@ -543,11 +577,11 @@ print(g)
 
 
 # ------------------------------------------------------------------------------
-# P6d. ¿Cuántas noches dura cada estancia? Reparto completo por hotel
-# La mediana (P6b) esconde que el Resort tiene DOS tipos de cliente:
-# escapadas de 1-2 noches y paquetes de una semana (7 noches).
-# Uso % dentro de cada hotel porque el City tiene muchas más reservas.
-# Agrupo 8 o más noches en una sola barra para que la cola no ocupe todo el eje.
+# P6d. ¿Cuántas noches dura cada estancia? Reparto completo por hotel.
+# La mediana de P6b esconde que el Resort tiene dos picos: 1 noche (23,0 %) y
+# 7 noches (15,6 %). Aquí nace mi insight.
+# Uso el % dentro de cada hotel porque el City tiene muchas más reservas.
+# Agrupo 8 noches o más en una sola barra para que la cola no ocupe todo el eje.
 # ------------------------------------------------------------------------------
 noches_dist <- efect %>%
   mutate(noches_g = ifelse(noches >= 8, "8+", as.character(noches)),
@@ -574,8 +608,11 @@ g <- ggplot(noches_dist, aes(x = noches_g, y = pct, fill = hotel)) +
 print(g)
 
 # ------------------------------------------------------------------------------
-# P6e. Resort: ¿quién reserva 1, 2 o 7 noches? (candidato a insight)
-# Comparo los perfiles de cada duración en reservas no canceladas del Resort.
+# P6e. Resort: ¿quién reserva 1, 2 o 7 noches?
+# Comparo el perfil de cada duración en las reservas no canceladas del Resort.
+# Aquí salen los dos clientes: el de 1 noche es portugués en un 61 % y reserva
+# con 2 días; el de 7 noches es británico o irlandés en un 55 % y reserva con
+# 123 días.
 # ------------------------------------------------------------------------------
 resort <- efect %>%
   filter(hotel == "Resort Hotel") %>%
@@ -602,9 +639,10 @@ print(perfil, width = Inf)
 
 # ------------------------------------------------------------------------------
 # P6f. ¿El empate entre 2 y 7 noches es casualidad o depende de la época?
-# Hipótesis de Rodrigo: las de 2 noches se reparten por todo el año y las de
-# 7 noches se concentran en verano.
-# Cada línea suma 100 %: muestra CUÁNDO llega cada tipo de estancia, no cuántas.
+# Mi hipótesis: las de 2 noches se reparten por todo el año y las de 7 se
+# concentran en verano. Se confirma, y además las de 1 noche son el espejo de
+# las de 7: altas de octubre a marzo y bajas en verano.
+# Cada línea suma 100 %, así que muestra cuándo llega cada estancia, no cuántas.
 # ------------------------------------------------------------------------------
 epoca <- resort %>%
   filter(duracion %in% c("1 noche", "2 noches", "7 noches")) %>%
@@ -615,14 +653,14 @@ epoca <- resort %>%
 
 g <- ggplot(epoca, aes(x = mes, y = pct, colour = duracion, group = duracion)) +
   annotate("rect", xmin = 5.5, xmax = 9.5, ymin = -Inf, ymax = Inf,
-           fill = "#F2E6C9", alpha = 0.5) +                     # junio a septiembre
+           fill = "#F2E6C9", alpha = 0.5) +                     # franja de junio a septiembre
   annotate("text", x = 7.5, y = 17.5, label = "verano", colour = "grey40", size = 3.5) +
   geom_line(linewidth = 1.1) +
   geom_point(size = 2) +
   scale_colour_manual(values = c("1 noche" = "#9E9E9E",
                                  "2 noches" = "#8FB9DC",
                                  "7 noches" = "#0B3C6E")) +
-  scale_x_discrete() +                    # necesario: el rectángulo usa posiciones numéricas
+  scale_x_discrete() +                    # lo necesito porque el rectángulo usa posiciones numéricas
   scale_y_continuous(limits = c(0, 18), labels = function(v) paste0(v, " %")) +
   theme_minimal() +
   theme(legend.position = "top",
@@ -634,8 +672,9 @@ g <- ggplot(epoca, aes(x = mes, y = pct, colour = duracion, group = duracion)) +
 print(g)
 
 # ------------------------------------------------------------------------------
-# P7. Escena 2 del storyboard: precio mediano por noche del Resort por mes
-# (reservas no canceladas). Comprueba la tensión: llegadas planas, precio que sube.
+# P7. Precio mediano por noche del Resort según el mes (escena 2 de la página).
+# Con esto compruebo la tensión de la historia: las llegadas no llegan a
+# duplicarse, pero el precio pasa de 47 € en enero a 180 € en agosto.
 # ------------------------------------------------------------------------------
 precio_mes <- efect %>%
   filter(hotel == "Resort Hotel") %>%
@@ -658,16 +697,15 @@ print(g)
 
 # ==============================================================================
 # 8. DATOS PARA LA PÁGINA DEL STORYTELLING (escenas 1 a 7)
-# Todo con reservas NO canceladas del Resort (tabla efect de P6).
-# Al final se exporta un único JSON que leerá la página HTML (Plotly.js).
-# Paquete nuevo (solo la primera vez): install.packages("jsonlite")
+# Uso solo las reservas no canceladas del Resort (la tabla efect de P6).
+# Calculo cada escena aquí, en R, y al final lo exporto todo a un único JSON que
+# lee la página HTML. Así cada cifra de la página sale de este script.
 # ==============================================================================
-library(jsonlite)
 
 res <- efect %>%
   filter(hotel == "Resort Hotel") %>%
   mutate(country = as.character(country),
-         noches14 = pmin(noches, 14),                    # deslizador 1 a 14 (14 = 14 o más)
+         noches14 = pmin(noches, 14),                    # deslizador de 1 a 14 (14 significa 14 o más)
          grupo = case_when(noches == 1 ~ "1",
                            noches == 2 ~ "2",
                            noches <= 6 ~ "3-6",
@@ -677,25 +715,25 @@ res <- efect %>%
          origen = case_when(country == "PRT" ~ "Portugal",
                             country %in% c("GBR", "IRL") ~ "Reino Unido e Irlanda",
                             TRUE ~ "Resto"),
-         verano = month(dia) %in% 6:9)
+         verano = month(dia) %in% 6:9)                   # verano = de junio a septiembre
 
-# Escena 1. Llegadas por semana (sin la primera y la última semana, incompletas)
+# Escena 1. Llegadas por semana. Quito la primera y la última porque están incompletas.
 e1 <- res %>%
   mutate(semana = floor_date(dia, unit = "week", week_start = 1)) %>%
   count(semana, name = "llegadas") %>%
   filter(semana > min(semana), semana < max(semana))
 
-# Escena 2. Precio mediano por mes
+# Escena 2. Precio mediano por mes de llegada
 e2 <- res %>%
   group_by(mes) %>%
   summarise(precio = median(adr), reservas = n(), .groups = "drop")
 
-# Escena 3. Reparto de estancias por noches (1 a 14+)
+# Escena 3. Reparto de las estancias por noches, de 1 a 14 o más
 e3 <- res %>%
   count(noches14, name = "reservas") %>%
   mutate(pct = reservas / sum(reservas) * 100)
 
-# Escena 4. Perfil para cada valor del deslizador (1 a 14+ noches)
+# Escena 4. Perfil del cliente para cada posición del deslizador (1 a 14 o más noches)
 e4 <- res %>%
   group_by(noches14) %>%
   summarise(reservas = n(),
@@ -703,31 +741,34 @@ e4 <- res %>%
             pct_gbr_irl = mean(origen == "Reino Unido e Irlanda") * 100,
             pct_verano = mean(verano) * 100,
             pct_repetidos = mean(is_repeated_guest) * 100,
+            pct_media_pension = mean(meal == "HB") * 100,             # media pensión: 5 % en 1 noche, 33 % en 7
+            pct_hab_a = mean(reserved_room_type == "A") * 100,       # habitación A, la más barata (los códigos están anonimizados)
             antelacion_mediana = median(lead_time),
             precio_mediano = median(adr),
             .groups = "drop")
 print(e4, n = Inf, width = Inf)
 
-# Escena 5. Origen por duración (barras al 100 %)
+# Escena 5. Origen del cliente según la duración (barras al 100 %)
 e5 <- res %>%
   count(noches14, origen) %>%
   group_by(noches14) %>%
   mutate(pct = n / sum(n) * 100) %>%
   ungroup()
 
-# Escena 6. Antelación por grupo de duración (valores sueltos para el violín)
+# Escena 6. Antelación por grupo de duración. Exporto cada valor suelto porque
+# el violín necesita toda la distribución, no solo la mediana.
 e6 <- res %>% select(grupo, lead_time)
 e6 %>% group_by(grupo) %>%
   summarise(mediana = median(lead_time), pct_mas_90 = mean(lead_time > 90) * 100)
 
-# Escena 7. Mapa de calor grupo de duración x mes (cada fila suma 100 %)
+# Escena 7. Mapa de calor de duración por mes (cada fila suma 100 %)
 e7 <- res %>%
   count(grupo, mes) %>%
   group_by(grupo) %>%
   mutate(pct = n / sum(n) * 100) %>%
   ungroup()
 
-# Exportar todo a un JSON para la página
+# Exporto todo a un JSON que guardo junto a index.html
 datos_web <- list(
   fuente = "Antonio, Almeida y Nunes (2019). Reservas no canceladas del Resort Hotel, jul-2015 a ago-2017.",
   e1_llegadas_semana = e1 %>% mutate(semana = as.character(semana)),
