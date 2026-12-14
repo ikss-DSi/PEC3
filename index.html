@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un hotel, dos clientes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root {
+    /* Paleta del proyecto */
+    --celeste: #5DAFE1;   /* PMS 2915 C */
+    --azul: #1D7FB0;      /* PMS 7689 C: 7 noches */
+    --marino: #181D57;    /* PMS 274 C */
+    --beige: #FCF1DD;
+    --naranja: #FE5000;   /* Orange 021 C: 1 noche */
+    --portugal: #9D2235;  /* PMS 201 C, rojo de la bandera portuguesa */
+    --tinta: #1F2933; --tinta-2: #52606D; --tinta-3: #7B8794;
+    --borde: #E4E7EB; --fondo: #FFFFFF;
+    --alto-menu: 64px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--fondo); color: var(--tinta);
+         font-family: "Noto Sans", system-ui, sans-serif; font-size: 17px; line-height: 1.6; }
+  h1, h2, h3, .num, .marca { font-family: "Source Sans 3", "Source Sans Pro", system-ui, sans-serif; }
+  b, strong { color: var(--tinta); font-weight: 700; }
+
+  /* Menú fijo */
+  .menu { position: sticky; top: 0; z-index: 20; height: var(--alto-menu); background: var(--marino); color: #fff;
+          display: flex; align-items: center; gap: 24px; padding: 0 24px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .menu .marca { font-size: 24px; font-weight: 700; white-space: nowrap; color: #fff; text-decoration: none; }
+  .menu .marca span { color: var(--celeste); }
+  .menu nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .menu nav::-webkit-scrollbar { display: none; }
+  .menu nav a { color: #C9D6EA; text-decoration: none; font-size: 14px; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+  .menu nav a:hover { color: #fff; background: rgba(255,255,255,.08); }
+  .menu nav a.activo { color: var(--marino); background: var(--beige); font-weight: 600; }
+
+  main { max-width: 860px; margin: 0 auto; padding: 0 20px 80px; }
+  section, .sub { scroll-margin-top: calc(var(--alto-menu) + 12px); }
+  #explora .sub { scroll-margin-top: calc(var(--alto-menu) + 110px); }
+  section { padding: 56px 0 24px; border-bottom: 1px solid var(--borde); }
+  section:last-of-type { border-bottom: none; }
+  .escena { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--azul); font-weight: 600; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .02em; text-transform: none;
+          padding: 2px 10px 2px 4px; border-radius: 999px; background: #F5F7FA; color: var(--tinta); font-weight: 600; }
+  .chip i { display: inline-block; width: 18px; height: 12px; border-radius: 2px; }
+  .chip.pt i { background: linear-gradient(90deg, #046A38 0 40%, #DA291C 40% 100%); }
+  .chip.uk i { background: var(--marino); }
+  .chip.ie i { background: linear-gradient(90deg, #169B62 0 33%, #fff 33% 66%, #FF883E 66% 100%); border: 1px solid #ddd; }
+  h2 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; font-weight: 700; color: var(--marino); }
+  h3 { font-size: 20px; margin: 28px 0 6px; color: var(--marino); }
+  p { margin: 0 0 14px; color: var(--tinta-2); }
+  .grafico-caja { position: relative; }
+  .grafico { width: 100%; height: 380px; margin: 8px 0 4px; }
+  .desc { font-size: 15px; color: var(--tinta-2); border-left: 3px solid var(--borde); padding-left: 12px; }
+  details { margin: 6px 0 10px; font-size: 14px; }
+  summary { cursor: pointer; color: var(--azul); }
+  table { border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+  th, td { padding: 3px 12px 3px 0; text-align: right; border-bottom: 1px solid var(--borde); }
+  th:first-child, td:first-child { text-align: left; }
+  .t-uno { color: var(--naranja); font-weight: 700; }
+  .t-siete { color: var(--azul); font-weight: 700; }
+  .t-pt { color: var(--portugal); font-weight: 700; }
+  .t-uk { color: var(--marino); font-weight: 700; }
+
+  /* Recuadro fijo para el dato bajo el cursor */
+  .dato { position: absolute; z-index: 2; pointer-events: none; min-width: 150px;
+          background: rgba(255,255,255,.95); border: 1px solid var(--borde); border-left: 4px solid var(--marino);
+          border-radius: 6px; padding: 6px 12px; font-size: 13px; line-height: 1.45; color: var(--tinta-2); }
+  .dato .v { font-family: "Source Sans 3", system-ui, sans-serif; font-size: 22px; font-weight: 700; color: var(--tinta); }
+  .dato.vacio { color: var(--tinta-3); font-style: italic; }
+  #dato1 { right: 28px; bottom: 64px; }
+  #dato2 { left: 76px; top: 16px; }
+  #dato7 { right: 100px; top: 14px; }
+
+  /* Portada */
+  .portada { padding: 80px 0 48px; }
+  .portada h1 { font-size: 56px; line-height: 1.05; margin: 0 0 20px; color: var(--marino); }
+  .portada h1 .uno { color: var(--naranja); } .portada h1 .dos { color: var(--azul); }
+  .big-idea { font-size: 22px; color: var(--tinta); line-height: 1.45; background: var(--beige);
+              border-left: 6px solid var(--marino); padding: 16px 20px; border-radius: 0 8px 8px 0; }
+  .contexto { font-size: 15px; color: var(--tinta-2); }
+  .flecha { margin-top: 28px; font-size: 15px; color: var(--tinta-3); }
+
+  /* Botones */
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+  button { font: inherit; font-size: 15px; padding: 8px 16px; border-radius: 6px; cursor: pointer;
+           border: 1px solid #CBD2D9; background: var(--fondo); color: var(--tinta); }
+  button:hover { border-color: var(--azul); }
+  button[aria-pressed="true"] { background: var(--marino); border-color: var(--marino); color: #fff; }
+  #lineas button[data-g="1"][aria-pressed="true"] { background: var(--naranja); border-color: var(--naranja); }
+  #lineas button[data-g="2"][aria-pressed="true"] { background: var(--celeste); border-color: var(--celeste); color: var(--marino); }
+  #lineas button[data-g="7"][aria-pressed="true"] { background: var(--azul); border-color: var(--azul); }
+  button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #F0B429; outline-offset: 2px; }
+  .respuesta { min-height: 28px; font-weight: 600; color: var(--tinta); }
+  .oculto { display: none; }
+
+  /* Deslizador fijo bajo el menú */
+  .control { position: sticky; top: var(--alto-menu); z-index: 5; background: rgba(255,255,255,.97);
+             border-bottom: 1px solid var(--borde); padding: 12px 0 10px; margin-bottom: 8px; }
+  .control label { font-weight: 600; color: var(--tinta); }
+  .control label span { color: var(--azul); }
+  .control input[type=range] { width: 100%; accent-color: var(--azul); margin: 6px 0 0; }
+  .marcas { display: flex; justify-content: space-between; font-size: 12px; color: var(--tinta-3); padding: 0 2px; }
+  .aviso { font-size: 13px; color: #8D2B0B; margin-left: 8px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 10px 0 4px; }
+  .tarjeta { background: var(--beige); border-radius: 8px; padding: 12px 14px; }
+  .tarjeta .etq { font-size: 13px; color: var(--tinta-2); }
+  .tarjeta .num { font-size: 26px; font-weight: 700; color: var(--azul); line-height: 1.2; }
+  .tarjeta .ref { font-size: 13px; color: var(--tinta-2); }
+  .tarjeta .ref b.uno { color: var(--naranja); }
+  .clave { background: var(--beige); border-left: 6px solid var(--naranja); border-radius: 0 8px 8px 0;
+           padding: 14px 18px; margin: 6px 0 12px; font-size: 18px; line-height: 1.55; color: var(--tinta); }
+  .clave .tit { display: block; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-3); margin-bottom: 4px; }
+
+  /* Desenlace */
+  .estrategias { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0; }
+  .cliente { border-radius: 10px; padding: 16px 18px; background: var(--beige); }
+  .cliente h3 { margin-top: 0; }
+  .cliente.uno { border-top: 6px solid var(--naranja); }
+  .cliente.uno h3 { color: var(--naranja); }
+  .cliente.siete { border-top: 6px solid var(--azul); }
+  .cliente.siete h3 { color: var(--azul); }
+  .cliente ul { margin: 0; padding-left: 20px; color: var(--tinta-2); font-size: 15px; }
+  .limites { border: 1px solid var(--borde); border-radius: 10px; padding: 14px 18px; }
+  .limites h3 { margin-top: 0; }
+  .nota { font-size: 14px; color: var(--tinta-3); }
+  a { color: var(--azul); }
+  @media (max-width: 760px) {
+    .menu { gap: 12px; padding: 0 12px; } .menu .marca { font-size: 18px; }
+    .portada h1 { font-size: 40px; } h2 { font-size: 24px; }
+    .tarjetas, .estrategias { grid-template-columns: 1fr; }
+    #dato7 { right: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="menu">
+  <a class="marca" href="#portada">Un hotel, <span>dos clientes</span></a>
+  <nav aria-label="Secciones de la historia">
+    <a href="#e1">Contexto</a>
+    <a href="#e2">Precio</a>
+    <a href="#e3">Noches</a>
+    <a href="#e4">Quiénes</a>
+    <a href="#e5">Origen</a>
+    <a href="#e6">Antelación</a>
+    <a href="#e7">Cuándo</a>
+    <a href="#e8">Estrategias</a>
+    <a href="#e9">Cómo lo hice</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- 0. Portada -->
+<section class="portada" id="portada">
+  <p class="escena">Resort Hotel del Algarve · 2015 a 2017
+    <span class="chip pt"><i></i>Portugal</span><span class="chip uk"><i></i>Reino Unido</span><span class="chip ie"><i></i>Irlanda</span></p>
+  <h1>Un hotel, <span class="uno">dos</span> <span class="dos">clientes</span></h1>
+  <p class="big-idea">El Resort del Algarve vive de dos clientes opuestos, <span class="t-uno">el portugués de una noche en invierno</span> y <span class="t-siete">el británico de una semana en verano</span>, así que necesita dos estrategias y no una.</p>
+  <p class="contexto">Datos: <b>28.269 reservas no canceladas</b> del Resort Hotel, de <b>julio de 2015 a agosto de 2017</b> (Antonio, Almeida y Nunes, 2019). Todos los gráficos son interactivos: pasa el ratón por encima para ver el valor exacto.</p>
+  <p class="flecha">Desplázate hacia abajo o usa el menú de arriba ↓</p>
+</section>
+
+<!-- 1. Contexto -->
+<section id="e1">
+  <p class="escena">1 · Contexto</p>
+  <h2>El Resort recibe reservas todas las semanas del año</h2>
+  <p>Cada semana llegan entre <b>122 y 354 reservas</b>. El verano tiene más movimiento, pero el hotel nunca se vacía: en enero llegan <b>1.811 reservas</b> y en agosto <b>3.213</b>, menos del doble.</p>
+  <div class="grafico-caja">
+    <div class="grafico" id="g1" role="img" aria-label="Línea de llegadas por semana al Resort Hotel"></div>
+    <div class="dato vacio" id="dato1" aria-hidden="true">Pasa el ratón por la línea</div>
+  </div>
+  <p class="desc" id="d1"></p>
+  <details><summary>Ver los datos en una tabla</summary><div id="t1"></div></details>
+</section>
+
+<!-- 2. Tensión -->
+<section id="e2">
+  <p class="escena">2 · Tensión</p>
+  <h2>…pero en agosto cobra casi 4 veces más que en enero</h2>
+  <p>Si las llegadas no llegan a duplicarse y el precio se multiplica por <b>3,8</b>, el hotel no vende lo mismo en invierno que en verano. La pregunta es a quién se lo vende.</p>
+  <div class="grafico-caja">
+    <div class="grafico" id="g2" role="img" aria-label="Línea de precio mediano por noche según el mes de llegada"></div>
+    <div class="dato vacio" id="dato2" aria-hidden="true">Pasa el ratón por la línea</div>
+  </div>
+  <p class="desc" id="d2"></p>
+  <details><summary>Ver los datos en una tabla</summary><div id="t2"></div></details>
+</section>
+
+<!-- 3. Clímax -->
+<section id="e3">
+  <p class="escena">3 · Clímax</p>
+  <h2 id="h3titulo">Antes de seguir: ¿cuántas noches dura la estancia más común?</h2>
+  <p>Es un resort de playa en el Algarve. Elige una respuesta.</p>
+  <div class="botones" id="adivina" role="group" aria-label="Elige cuántas noches">
+    <button data-n="1">1 noche</button>
+    <button data-n="3">3 noches</button>
+    <button data-n="7">7 noches</button>
+    <button data-n="14">14 o más</button>
+    <button data-n="0">Prefiero verlo</button>
+  </div>
+  <p class="respuesta" id="respuesta" aria-live="polite"></p>
+  <div id="revelar" class="oculto">
+    <div class="grafico" id="g3" role="img" aria-label="Barras con el porcentaje de reservas según el número de noches"></div>
+    <p class="desc" id="d3"></p>
+    <details><summary>Ver los datos en una tabla</summary><div id="t3"></div></details>
+    <p>Dos picos en el mismo hotel suelen querer decir dos públicos distintos. A partir de aquí, explora tú: mueve el deslizador y mira cómo cambia el cliente al alargar la estancia.</p>
+  </div>
+</section>
+
+<!-- 4 a 6. Exploración con el deslizador -->
+<section id="explora">
+  <div class="control">
+    <label for="noches">Estancia de <span id="nochesTxt">7 noches</span></label>
+    <span class="aviso" id="aviso"></span>
+    <input type="range" id="noches" min="1" max="14" step="1" value="7" aria-describedby="nochesAyuda">
+    <div class="marcas" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14+</span></div>
+    <span id="nochesAyuda" class="nota">Usa el ratón o las flechas del teclado. Cambia los tres gráficos de abajo.</span>
+  </div>
+
+  <div class="sub" id="e4">
+    <p class="escena">4 · Quiénes son <span class="chip pt"><i></i>Portugal</span><span class="chip uk"><i></i>Reino Unido</span><span class="chip ie"><i></i>Irlanda</span></p>
+    <h2>Cuanto más larga la estancia, más extranjero, más antelación y más verano</h2>
+    <p>El punto <span class="t-uno">naranja</span> es siempre el cliente de 1 noche. El punto <span class="t-siete">azul</span> es la estancia que elijas.</p>
+    <div class="tarjetas" id="tarjetas"></div>
+    <div class="clave" id="d4" aria-live="polite"></div>
+    <div class="grafico" id="g4" style="height:300px" role="img" aria-label="Comparación de rasgos entre la estancia de 1 noche y la estancia elegida"></div>
+    <details><summary>Ver los datos en una tabla</summary><div id="t4"></div></details>
+  </div>
+
+  <div class="sub" id="e5" style="margin-top:40px">
+    <p class="escena">5 · De dónde vienen <span class="chip pt"><i></i>Portugal</span><span class="chip uk"><i></i>Reino Unido</span><span class="chip ie"><i></i>Irlanda</span></p>
+    <h2>Portugal domina las estancias cortas; Reino Unido e Irlanda, las de una semana</h2>
+    <div class="grafico" id="g5" style="height:480px" role="img" aria-label="Barras al 100 % con el origen de los clientes según el número de noches"></div>
+    <p class="desc" id="d5"></p>
+    <details><summary>Ver los datos en una tabla</summary><div id="t5"></div></details>
+  </div>
+
+  <div class="sub" id="e6" style="margin-top:40px">
+    <p class="escena">6 · Con cuánta antelación</p>
+    <h2>El de 1 noche decide en días; el de 7, con meses</h2>
+    <p>Cada violín muestra cuántos días antes reservó la gente. <b>Donde el violín es más ancho, más reservas hay con esa antelación.</b> Todos tienen la misma anchura máxima, así que se comparan formas y no el tamaño de cada grupo. La caja blanca marca la mitad central de las reservas y su raya, la mediana. La franja sombreada son las reservas hechas con <b>más de 90 días</b>.</p>
+    <div class="grafico" id="g6" style="height:440px" role="img" aria-label="Violines con los días de antelación según la duración de la estancia"></div>
+    <p class="desc" id="d6"></p>
+    <details><summary>Ver los datos en una tabla</summary><div id="t6"></div></details>
+  </div>
+</section>
+
+<!-- 7. Cuándo vienen -->
+<section id="e7">
+  <p class="escena">7 · Cuándo vienen</p>
+  <h2>Uno llena el invierno y otro el verano</h2>
+  <p>Cada línea reparte las reservas de una duración entre los 12 meses, así que suma <b>100 %</b>. Empieza con <span class="t-uno">1 noche</span> y luego añade <span class="t-siete">7 noches</span>.</p>
+  <div class="botones" id="lineas" role="group" aria-label="Duraciones visibles">
+    <button data-g="1" aria-pressed="true">1 noche</button>
+    <button data-g="2" aria-pressed="false">2 noches</button>
+    <button data-g="7" aria-pressed="false">7 noches</button>
+  </div>
+  <div class="grafico-caja">
+    <div class="grafico" id="g7" role="img" aria-label="Líneas con el reparto mensual de las estancias de 1, 2 y 7 noches"></div>
+    <div class="dato vacio" id="dato7" aria-hidden="true">Pasa el ratón por un mes</div>
+  </div>
+  <h3>Todas las duraciones de un vistazo</h3>
+  <div class="grafico" id="g7b" style="height:300px" role="img" aria-label="Mapa de calor de duración por mes"></div>
+  <p class="desc" id="d7"></p>
+  <details><summary>Ver los datos en una tabla</summary><div id="t7"></div></details>
+</section>
+
+<!-- 8. Desenlace -->
+<section id="e8">
+  <p class="escena">8 · Desenlace <span class="chip pt"><i></i>Portugal</span><span class="chip uk"><i></i>Reino Unido</span><span class="chip ie"><i></i>Irlanda</span></p>
+  <h2>Dos clientes, dos estrategias</h2>
+  <p>Con una sola tarifa y una sola campaña, el Resort trata igual a dos clientes que no se parecen en nada. Esto es lo que yo propondría a la dirección comercial.</p>
+  <div class="estrategias">
+    <div class="cliente uno">
+      <h3>El portugués de una noche</h3>
+      <ul>
+        <li>Decide con <b>2 días</b> de antelación y viene sobre todo de <b>octubre a marzo</b>.</li>
+        <li><b>Precio:</b> tarifas de última hora en invierno, cuando el hotel tiene sitio.</li>
+        <li><b>Calendario:</b> campañas cortas, lanzadas pocos días antes de cada fin de semana.</li>
+        <li><b>Fidelidad:</b> el <b>13 %</b> repite, así que vale la pena un programa para clientes que vuelven.</li>
+      </ul>
+    </div>
+    <div class="cliente siete">
+      <h3>El británico de una semana</h3>
+      <ul>
+        <li>Reserva con <b>4 meses</b> de antelación y llena el verano.</li>
+        <li><b>Precio:</b> paquetes cerrados de 7 noches, que en agosto se venden a precio alto.</li>
+        <li><b>Calendario:</b> la campaña de verano tiene que salir entre <b>enero y abril</b>.</li>
+        <li><b>Mercado:</b> Reino Unido e Irlanda son el <b>55 %</b> de estas reservas.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="limites">
+    <h3>Lo que estos datos no dicen</h3>
+    <p>No sé el motivo del viaje ni la capacidad real del hotel. Las reservas canceladas quedan fuera, y el país del cliente se confirma en el check-in (Antonio et al., 2019, p. 45). Además es un solo hotel durante poco más de dos años. Por eso las estrategias de arriba son propuestas para probar, no conclusiones cerradas.</p>
+  </div>
+</section>
+
+<!-- 9. Cierre -->
+<section id="e9">
+  <p class="escena">9 · Cierre</p>
+  <h2>Cómo lo hice</h2>
+  <p><b>Datos.</b> Antonio, N., de Almeida, A. y Nunes, L. (2019). Hotel booking demand datasets. <i>Data in Brief, 22</i>, 41-49. <a href="https://doi.org/10.1016/j.dib.2018.11.126">doi.org/10.1016/j.dib.2018.11.126</a>. Licencia CC BY 4.0.</p>
+  <p><b>Preparación.</b> Limpié los datos con el notebook de la asignatura (<b>117.395 reservas</b>) y me quedé con las <b>28.269 reservas no canceladas</b> del Resort Hotel. Calculé todas las cifras en R y las exporté a JSON.</p>
+  <p><b>Lo que dejé fuera.</b> En la exploración encontré otro hallazgo llamativo: las reservas con país <span class="t-pt">Portugal</span> cancelan el <b>58,1 %</b>, frente al <b>22,8 %</b> de media del resto de países grandes. Lo descarté como historia porque el propio artículo avisa de que el hotel no conoce la nacionalidad real hasta el check-in, así que en las reservas canceladas el país puede estar mal registrado.</p>
+  <p><b>Herramientas.</b> R (tidyverse, jsonlite) para el análisis y una página HTML propia con Plotly.js, publicada en GitHub Pages.</p>
+  <p><b>Código.</b> <a id="repo" href="#">Repositorio en GitHub (pendiente)</a></p>
+  <p class="nota">Iker Serrato · Visualización de datos, PEC 3 · 2026</p>
+</section>
+
+</main>
+
+<script>
+// ---------- Utilidades ----------
+const MESES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MES_ES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const MES_LARGO = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const mesEs = m => MES_ES[MESES.indexOf(m)];
+const miles = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const dec = (x, d = 1) => Number(x).toFixed(d).replace(".", ",");
+const nochesTxt = n => n === 14 ? "14 noches o más" : (n === 1 ? "1 noche" : n + " noches");
+const grupoDe = n => n === 1 ? "1" : n === 2 ? "2" : n <= 6 ? "3-6" : n === 7 ? "7" : "8+";
+const grupoTxt = g => ({"1":"1 noche","2":"2 noches","3-6":"3 a 6 noches","7":"7 noches","8+":"8 o más"})[g];
+
+// Paleta
+const NARANJA = "#FE5000", AZUL = "#1D7FB0", CELESTE = "#5DAFE1", MARINO = "#181D57", BEIGE = "#FCF1DD";
+const GRIS_CLARO = "#D9DDE3";
+// Duración: 1 noche en naranja; de 2 en adelante, azules cada vez más oscuros
+const COLOR_GRUPO = {"1": NARANJA, "2": CELESTE, "3-6": "#3B97CA", "7": AZUL, "8+": MARINO};
+// Origen: rojo de la bandera portuguesa; azul marino de la bandera británica para Reino Unido e Irlanda
+const COLOR_ORIGEN = {"Portugal": "#9D2235", "Reino Unido e Irlanda": MARINO, "Resto": "#E3D5B8"};
+
+const FUENTE = "Noto Sans, system-ui, sans-serif";
+const base = (extra = {}) => Object.assign({
+  font: {family: FUENTE, size: 13, color: "#52606D"},
+  margin: {l: 56, r: 20, t: 16, b: 48},
+  paper_bgcolor: "#fff", plot_bgcolor: "#fff",
+  separators: ",.",
+  hoverlabel: {bgcolor: "#fff", bordercolor: "#CBD2D9", font: {family: FUENTE, color: "#1F2933"}},
+  showlegend: false
+}, extra);
+const ejeY = (extra = {}) => Object.assign({gridcolor: "#EEF0F3", zeroline: false, linecolor: "#CBD2D9", ticks: "", rangemode: "tozero"}, extra);
+const ejeX = (extra = {}) => Object.assign({showgrid: false, linecolor: "#CBD2D9", ticks: "outside", tickcolor: "#CBD2D9"}, extra);
+const CONF = {displayModeBar: false, responsive: true, locale: "es"};
+const espiga = {showspikes: true, spikemode: "across", spikethickness: 1, spikecolor: "#9AA5B1", spikedash: "dot", spikesnap: "data"};
+
+function tabla(id, cab, filas) {
+  const h = "<table><thead><tr>" + cab.map(c => `<th scope="col">${c}</th>`).join("") + "</tr></thead><tbody>" +
+    filas.map(f => "<tr>" + f.map(c => `<td>${c}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+  document.getElementById(id).innerHTML = h;
+}
+// Recuadro fijo: el dato bajo el cursor aparece siempre en la misma esquina del gráfico
+function recuadroFijo(idGraf, idCaja, vacio, html) {
+  const g = document.getElementById(idGraf), c = document.getElementById(idCaja);
+  g.on("plotly_hover", ev => { c.classList.remove("vacio"); c.innerHTML = html(ev.points); });
+  g.on("plotly_unhover", () => { c.classList.add("vacio"); c.textContent = vacio; });
+}
+
+fetch("datos_storytelling.json").then(r => r.json()).then(dibujar).catch(err => {
+  document.querySelector("main").insertAdjacentHTML("afterbegin",
+    `<p style="color:#8D2B0B;padding-top:20px">No se pudieron cargar los datos (${err}). Abre la página desde un servidor, por ejemplo GitHub Pages.</p>`);
+});
+
+// Menú: marca la sección visible
+const enlaces = [...document.querySelectorAll(".menu nav a")];
+const obs = new IntersectionObserver(entradas => {
+  entradas.forEach(e => {
+    if (e.isIntersecting) enlaces.forEach(a => a.classList.toggle("activo", a.getAttribute("href") === "#" + e.target.id));
+  });
+}, {rootMargin: "-40% 0px -55% 0px"});
+enlaces.forEach(a => { const s = document.querySelector(a.getAttribute("href")); if (s) obs.observe(s); });
+
+function dibujar(D) {
+  // ---------- 1. Llegadas por semana ----------
+  const e1 = D.e1_llegadas_semana;
+  const fechaTxt = s => { const d = new Date(s + "T00:00:00"); return d.getDate() + " " + MES_ES[d.getMonth()] + " " + d.getFullYear(); };
+  Plotly.newPlot("g1", [{
+    x: e1.map(r => r.semana), y: e1.map(r => r.llegadas), type: "scatter", mode: "lines",
+    line: {color: MARINO, width: 2}, customdata: e1.map(r => fechaTxt(r.semana)), hoverinfo: "none"
+  }], base({hovermode: "x", yaxis: ejeY({title: {text: "Reservas que llegan"}}),
+            xaxis: ejeX(Object.assign({tickformat: "%b %Y"}, espiga))}), CONF).then(() =>
+    recuadroFijo("g1", "dato1", "Pasa el ratón por la línea",
+      p => `Semana del ${p[0].customdata}<br><span class="v">${p[0].y}</span> llegadas`));
+  const maxS = e1.reduce((a, b) => b.llegadas > a.llegadas ? b : a), minS = e1.reduce((a, b) => b.llegadas < a.llegadas ? b : a);
+  document.getElementById("d1").innerHTML =
+    `Llegadas semanales de reservas no canceladas al Resort, de julio de 2015 a agosto de 2017. El máximo es la semana del <b>${fechaTxt(maxS.semana)}</b> con <b>${maxS.llegadas} llegadas</b> y el mínimo la del <b>${fechaTxt(minS.semana)}</b> con <b>${minS.llegadas}</b>. Hay picos cada verano, pero la línea nunca baja de <b>120</b>.`;
+  tabla("t1", ["Semana", "Llegadas"], e1.map(r => [fechaTxt(r.semana), r.llegadas]));
+
+  // ---------- 2. Precio por mes ----------
+  const e2 = D.e2_precio_mes;
+  Plotly.newPlot("g2", [{
+    x: e2.map(r => mesEs(r.mes)), y: e2.map(r => r.precio), type: "scatter", mode: "lines+markers",
+    line: {color: MARINO, width: 2}, marker: {size: 9, color: MARINO, line: {color: "#fff", width: 2}},
+    customdata: e2.map(r => [MES_LARGO[MESES.indexOf(r.mes)], miles(r.reservas)]), hoverinfo: "none"
+  }], base({hovermode: "x", yaxis: ejeY({title: {text: "Precio mediano por noche (€)"}}), xaxis: ejeX(espiga),
+    annotations: [
+      {x: "ene", y: e2[0].precio, text: "<b>47 €</b>", showarrow: false, yshift: 16, font: {color: MARINO, size: 14}},
+      {x: "ago", y: e2[7].precio, text: "<b>180 €</b>", showarrow: false, yshift: 16, font: {color: MARINO, size: 14}}
+    ]}), CONF).then(() =>
+    recuadroFijo("g2", "dato2", "Pasa el ratón por la línea",
+      p => `${p[0].customdata[0]}<br><span class="v">${dec(p[0].y, 0)} €</span> por noche<br>${p[0].customdata[1]} reservas`));
+  document.getElementById("d2").innerHTML =
+    "Precio mediano por noche según el mes de llegada. Baja a <b>47 €</b> en enero y en noviembre, y sube hasta <b>180 €</b> en agosto: <b>3,8 veces más</b>. Uso la mediana porque unas pocas reservas muy caras inflan la media.";
+  tabla("t2", ["Mes", "Precio mediano (€)", "Reservas"], e2.map(r => [MES_LARGO[MESES.indexOf(r.mes)], dec(r.precio, 0), miles(r.reservas)]));
+
+  // ---------- 3. Noches: adivina primero ----------
+  const e3 = D.e3_noches;
+  const col3 = e3.map(r => r.noches14 === 1 ? NARANJA : r.noches14 === 7 ? AZUL : GRIS_CLARO);
+  function pintar3() {
+    Plotly.newPlot("g3", [{
+      x: e3.map(r => r.noches14 === 14 ? "14+" : String(r.noches14)), y: e3.map(r => r.pct), type: "bar",
+      marker: {color: col3, line: {color: "#fff", width: 2}},
+      text: e3.map(r => (r.noches14 === 1 || r.noches14 === 7) ? "<b>" + dec(r.pct) + " %</b>" : ""),
+      textposition: "outside", textfont: {color: "#1F2933", size: 15},
+      customdata: e3.map(r => [nochesTxt(r.noches14), miles(r.reservas)]),
+      hovertemplate: "%{customdata[0]}<br><b>%{y:.1f} %</b> de las reservas<br>%{customdata[1]} reservas<extra></extra>"
+    }], base({bargap: 0.25, yaxis: ejeY({title: {text: "% de reservas"}, ticksuffix: " %"}),
+              xaxis: ejeX({title: {text: "Noches"}, type: "category"})}), CONF);
+  }
+  const q = n => dec(e3.find(r => r.noches14 === n).pct);
+  document.getElementById("d3").innerHTML =
+    `Porcentaje de reservas según las noches. La más común es <span class="t-uno">1 noche (${q(1)} %)</span>. Después baja hasta 6 noches y vuelve a subir en <span class="t-siete">7 (${q(7)} %)</span>, casi empatada con 2 noches (<b>${q(2)} %</b>). Las de 14 o más están agrupadas en la última barra.`;
+  tabla("t3", ["Noches", "Reservas", "%"], e3.map(r => [r.noches14 === 14 ? "14 o más" : r.noches14, miles(r.reservas), dec(r.pct)]));
+
+  document.querySelectorAll("#adivina button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#adivina button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    const n = +b.dataset.n;
+    const msg = n === 1 ? "¡Exacto! La estancia más común es de 1 noche: casi una de cada cuatro reservas."
+      : n === 7 ? "Casi: 7 noches es el segundo pico, pero la más común es de 1 noche."
+      : n === 0 ? "La estancia más común es de 1 noche, y hay un segundo pico en 7."
+      : "No. La estancia más común es de 1 noche, y hay un segundo pico en 7.";
+    document.getElementById("respuesta").textContent = msg;
+    document.getElementById("h3titulo").textContent = "La estancia más común es 1 noche, y hay otro pico en 7";
+    const r = document.getElementById("revelar");
+    if (r.classList.contains("oculto")) { r.classList.remove("oculto"); pintar3(); }
+  }));
+
+  // ---------- 4 a 6. Deslizador ----------
+  const e4 = D.e4_perfil, e5 = D.e5_origen;
+  const perfil = n => e4.find(r => r.noches14 === n);
+  const p1 = perfil(1);
+  const RASGOS = [
+    ["pct_repetidos", "Clientes que repiten"],
+    ["pct_verano", "Llegan en verano (jun a ago)"],
+    ["pct_gbr_irl", "De Reino Unido e Irlanda"],
+    ["pct_portugal", "De Portugal"]
+  ];
+
+  const GRUPOS = ["1", "2", "3-6", "7", "8+"];
+  const lead = {}; GRUPOS.forEach(g => lead[g] = []);
+  D.e6_antelacion.forEach(r => lead[r.grupo].push(r.lead_time));
+  const mediana = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const resumen6 = GRUPOS.map(g => ({g, n: lead[g].length, med: mediana(lead[g]),
+    mas90: 100 * lead[g].filter(v => v > 90).length / lead[g].length}));
+  tabla("t6", ["Duración", "Reservas", "Antelación mediana (días)", "% con más de 90 días"],
+        resumen6.map(r => [grupoTxt(r.g), miles(r.n), dec(r.med, 0), dec(r.mas90)]));
+  document.getElementById("d6").innerHTML =
+    `Con <span class="t-uno">1 noche</span>, la mediana es <b>${dec(resumen6[0].med,0)} días</b> y solo el <b>${dec(resumen6[0].mas90)} %</b> reserva con más de 90 días: el violín es una base muy ancha pegada al cero. Con <span class="t-siete">7 noches</span> la mediana sube a <b>${dec(resumen6[3].med,0)} días</b> y el <b>${dec(resumen6[3].mas90)} %</b> reserva con más de 90: el violín se ensancha hacia arriba. El eje llega a 400 días; hay pocas reservas por encima.`;
+
+  tabla("t4", ["Noches", "Reservas", "% Portugal", "% R. Unido e Irlanda", "% verano", "% repiten", "Antelación mediana (días)", "Precio mediano (€)"],
+        e4.map(r => [r.noches14 === 14 ? "14 o más" : r.noches14, miles(r.reservas), dec(r.pct_portugal), dec(r.pct_gbr_irl), dec(r.pct_verano), dec(r.pct_repetidos), dec(r.antelacion_mediana, 0), dec(r.precio_mediano, 0)]));
+  const NOCHES = [...Array(14)].map((_, i) => i + 1);
+  const ORIGENES = ["Portugal", "Reino Unido e Irlanda", "Resto"];
+  const pctO = (n, o) => (e5.find(r => r.noches14 === n && r.origen === o) || {pct: 0}).pct;
+  const nO = (n, o) => (e5.find(r => r.noches14 === n && r.origen === o) || {n: 0}).n;
+  tabla("t5", ["Noches", "% Portugal", "% R. Unido e Irlanda", "% Resto"],
+        NOCHES.map(n => [n === 14 ? "14 o más" : n, ...ORIGENES.map(o => dec(pctO(n, o)))]));
+  document.getElementById("d5").innerHTML =
+    `Origen del cliente según las noches; cada barra suma 100 %. <span class="t-pt">Portugal</span> es el <b>${dec(pctO(1,"Portugal"),0)} %</b> de las reservas de 1 noche y baja al <b>${dec(pctO(7,"Portugal"),0)} %</b> en las de 7. <span class="t-uk">Reino Unido e Irlanda</span> hacen el camino contrario: del <b>${dec(pctO(1,"Reino Unido e Irlanda"),0)} %</b> al <b>${dec(pctO(7,"Reino Unido e Irlanda"),0)} %</b>.`;
+
+  const yLab = NOCHES.map(n => n === 14 ? "14+ noches" : n + (n === 1 ? " noche" : " noches"));
+
+  function actualizar(n) {
+    const p = perfil(n), g = grupoDe(n), col = n === 1 ? NARANJA : AZUL;
+    document.getElementById("nochesTxt").textContent = nochesTxt(n);
+    document.getElementById("nochesTxt").style.color = col;
+    document.getElementById("noches").setAttribute("aria-valuetext", nochesTxt(n));
+    document.getElementById("aviso").textContent = p.reservas < 100 ? `Solo ${p.reservas} reservas: tómalo con cautela` : "";
+
+    const tarj = (etq, v, ref) => `<div class="tarjeta"><div class="etq">${etq}</div><div class="num">${v}</div><div class="ref">${ref}</div></div>`;
+    document.getElementById("tarjetas").innerHTML =
+      tarj(`Reservas de ${nochesTxt(n)}`, miles(p.reservas), `<b>${dec(100 * p.reservas / 28269)} %</b> del total`) +
+      tarj("Antelación mediana", `${dec(p.antelacion_mediana, 0)} días`, `1 noche: <b class="uno">${p1.antelacion_mediana} días</b>`) +
+      tarj("Precio mediano", `${dec(p.precio_mediano, 0)} €`, `1 noche: <b class="uno">${dec(p1.precio_mediano, 0)} €</b>`);
+
+    // Recuadro clave: la prueba de la hipótesis
+    const r = k => `<b>${dec(p1[k], 0)}</b> al <b>${dec(p[k], 0)} %</b>`;
+    document.getElementById("d4").innerHTML = n === 1
+      ? `<span class="tit">Lo que muestra el gráfico</span>El cliente de <span class="t-uno">1 noche</span> es <b>61 %</b> portugués, solo <b>6 %</b> de Reino Unido e Irlanda, llega en verano el <b>21 %</b> de las veces y repite el <b>13 %</b>. Mueve el deslizador para compararlo con estancias más largas.`
+      : `<span class="tit">Lo que muestra el gráfico</span>Comparado con <span class="t-uno">1 noche</span>, en <span class="t-siete">${nochesTxt(n)}</span> los <span class="t-pt">portugueses</span> pasan del ${r("pct_portugal")}, <span class="t-uk">Reino Unido e Irlanda</span> del ${r("pct_gbr_irl")}, y la llegada en verano del ${r("pct_verano")}.`;
+
+    // 4. Dumbbell
+    const tr = [];
+    RASGOS.forEach(([k, lab]) => tr.push({x: [p1[k], p[k]], y: [lab, lab], type: "scatter", mode: "lines",
+      line: {color: "#CBD2D9", width: 3}, hoverinfo: "skip", showlegend: false}));
+    tr.push({x: RASGOS.map(([k]) => p1[k]), y: RASGOS.map(([, l]) => l), type: "scatter", mode: "markers+text",
+      marker: {size: 15, color: NARANJA, line: {color: "#fff", width: 2}}, name: "1 noche",
+      text: RASGOS.map(([k]) => "<b>" + dec(p1[k], 0) + " %</b>"),
+      textposition: RASGOS.map(([k]) => (n === 1 || p1[k] > p[k]) ? "middle right" : "middle left"),
+      textfont: {color: NARANJA}, cliponaxis: false,
+      hovertemplate: "1 noche<br>%{y}: <b>%{x:.1f} %</b><extra></extra>"});
+    if (n !== 1) tr.push({x: RASGOS.map(([k]) => p[k]), y: RASGOS.map(([, l]) => l), type: "scatter", mode: "markers+text",
+      marker: {size: 15, color: AZUL, line: {color: "#fff", width: 2}}, name: nochesTxt(n),
+      text: RASGOS.map(([k]) => "<b>" + dec(p[k], 0) + " %</b>"),
+      textposition: RASGOS.map(([k]) => p1[k] <= p[k] ? "middle right" : "middle left"),
+      textfont: {color: AZUL}, cliponaxis: false,
+      hovertemplate: nochesTxt(n) + "<br>%{y}: <b>%{x:.1f} %</b><extra></extra>"});
+    Plotly.react("g4", tr, base({margin: {l: 200, r: 40, t: 30, b: 40},
+      xaxis: ejeX({range: [-12, 104], ticksuffix: " %", showgrid: true, zeroline: false, gridcolor: "#EEF0F3", ticks: ""}),
+      yaxis: {showgrid: false, zeroline: false, automargin: true},
+      showlegend: true, legend: {orientation: "h", x: 0, y: 1.15, font: {size: 13}}}), CONF);
+
+    // 5. Barras al 100 %
+    const op = NOCHES.map(k => k === n ? 1 : 0.35);
+    const tr5 = ORIGENES.map(o => ({
+      y: yLab, x: NOCHES.map(k => pctO(k, o)), type: "bar", orientation: "h", name: o,
+      marker: {color: COLOR_ORIGEN[o], opacity: op, line: {color: "#fff", width: 2}},
+      text: NOCHES.map(k => (k === n && pctO(k, o) >= 7) ? "<b>" + dec(pctO(k, o), 0) + " %</b>" : ""),
+      textposition: "inside", insidetextanchor: "middle",
+      textfont: {color: o === "Resto" ? "#1F2933" : "#fff", size: 13},
+      customdata: NOCHES.map(k => miles(nO(k, o))),
+      hovertemplate: "%{y} · " + o + "<br><b>%{x:.1f} %</b> (%{customdata} reservas)<extra></extra>"
+    }));
+    Plotly.react("g5", tr5, base({barmode: "stack", bargap: 0.2, margin: {l: 90, r: 20, t: 36, b: 40},
+      xaxis: ejeX({range: [0, 100], ticksuffix: " %", showgrid: false}),
+      yaxis: {autorange: "reversed", showgrid: false, ticks: "", tickfont: {size: 12}},
+      showlegend: true, legend: {orientation: "h", x: 0, y: 1.08, traceorder: "normal"}}), CONF);
+
+    // 6. Violines
+    const tr6 = GRUPOS.map(gr => ({
+      type: "violin", y: lead[gr], x: lead[gr].map(() => grupoTxt(gr)), name: grupoTxt(gr),
+      fillcolor: COLOR_GRUPO[gr], opacity: gr === g ? 0.95 : 0.25, line: {color: gr === g ? "#1F2933" : "#9AA5B1", width: 1},
+      points: false, spanmode: "hard", meanline: {visible: false},
+      box: {visible: true, width: 0.12, fillcolor: "#fff", line: {color: "#1F2933"}},
+      hoveron: "violins", scalemode: "width", width: 0.8
+    }));
+    const s6 = resumen6.find(r => r.g === g);
+    Plotly.react("g6", tr6, base({margin: {l: 64, r: 20, t: 36, b: 56},
+      yaxis: ejeY({title: {text: "Días de antelación"}, range: [0, 400]}),
+      xaxis: ejeX({title: {text: "Noches de estadía"}}),
+      shapes: [{type: "rect", xref: "paper", x0: 0, x1: 1, y0: 90, y1: 400, fillcolor: MARINO, opacity: 0.05, line: {width: 0}, layer: "below"},
+               {type: "line", xref: "paper", x0: 0, x1: 1, y0: 90, y1: 90, line: {color: "#7B8794", width: 1, dash: "dot"}}],
+      annotations: [{xref: "paper", x: 0, y: 92, text: "más de 90 días", showarrow: false, xanchor: "left", xshift: 4, yanchor: "bottom", font: {size: 12, color: "#52606D"}},
+                    {x: grupoTxt(g), yref: "paper", y: 1, yanchor: "bottom", showarrow: false, text: `<b>${dec(s6.mas90, 0)} %</b> con más de 90 días`, font: {size: 13, color: "#1F2933"}}]
+    }), CONF);
+  }
+  const sl = document.getElementById("noches");
+  sl.addEventListener("input", () => actualizar(+sl.value));
+  actualizar(+sl.value);
+
+  // ---------- 7. Cuándo vienen ----------
+  const e7 = D.e7_calor;
+  const pct7 = (g, m) => (e7.find(r => r.grupo === g && r.mes === m) || {pct: 0}).pct;
+  const n7 = (g, m) => (e7.find(r => r.grupo === g && r.mes === m) || {n: 0}).n;
+  const COL7 = {"1": NARANJA, "2": CELESTE, "7": AZUL};
+  const activos = new Set(["1"]);
+  function pintar7() {
+    const tr = [...activos].sort().map(g => ({
+      x: MES_ES, y: MESES.map(m => pct7(g, m)), type: "scatter", mode: "lines+markers", name: grupoTxt(g),
+      line: {color: COL7[g], width: g === "2" ? 2 : 3}, marker: {size: 9, color: COL7[g], line: {color: "#fff", width: 2}},
+      customdata: MESES.map((m, i) => [MES_LARGO[i], miles(n7(g, m)), grupoTxt(g), g]), hoverinfo: "none"
+    }));
+    const ann = [...activos].map(g => ({x: "dic", y: pct7(g, "December"), text: "<b>" + grupoTxt(g) + "</b>", xanchor: "left", xshift: 10,
+      showarrow: false, font: {color: COL7[g], size: 13}}));
+    return Plotly.react("g7", tr, base({hovermode: "x", margin: {l: 56, r: 90, t: 16, b: 40},
+      yaxis: ejeY({title: {text: "% de las reservas de esa duración"}, ticksuffix: " %", range: [0, 18]}),
+      xaxis: ejeX(espiga), annotations: ann}), CONF);
+  }
+  document.querySelectorAll("#lineas button").forEach(b => b.addEventListener("click", () => {
+    const g = b.dataset.g;
+    if (activos.has(g) && activos.size > 1) activos.delete(g); else activos.add(g);
+    document.querySelectorAll("#lineas button").forEach(x => x.setAttribute("aria-pressed", activos.has(x.dataset.g) ? "true" : "false"));
+    pintar7();
+  }));
+  pintar7().then(() => recuadroFijo("g7", "dato7", "Pasa el ratón por un mes",
+    pts => `<b>${pts[0].customdata[0]}</b><br>` + pts.map(p =>
+      `<span style="color:${COL7[p.customdata[3]]};font-weight:700">${p.customdata[2]}</span>: <b>${dec(p.y)} %</b> <span style="color:#7B8794">(${p.customdata[1]} reservas)</span>`).join("<br>")));
+
+  Plotly.newPlot("g7b", [{
+    type: "heatmap", x: MES_ES, y: GRUPOS.map(grupoTxt), z: GRUPOS.map(g => MESES.map(m => pct7(g, m))),
+    colorscale: [[0, BEIGE], [0.5, CELESTE], [1, MARINO]], xgap: 2, ygap: 2,
+    colorbar: {title: {text: "%", side: "top"}, ticksuffix: " %", thickness: 12, len: 0.9},
+    customdata: GRUPOS.map(g => MESES.map(m => miles(n7(g, m)))),
+    hovertemplate: "%{y} · %{x}<br><b>%{z:.1f} %</b> (%{customdata} reservas)<extra></extra>"
+  }], base({margin: {l: 100, r: 20, t: 10, b: 40}, xaxis: ejeX({showline: false, ticks: ""}),
+            yaxis: {autorange: "reversed", ticks: "", showgrid: false}}), CONF);
+  document.getElementById("d7").innerHTML =
+    `Reparto de cada duración entre los meses de llegada; cada fila suma 100 %. Las estancias de <span class="t-siete">7 noches</span> pasan del <b>2 %</b> en enero al <b>15,5 %</b> en agosto. Las de <span class="t-uno">1 noche</span> hacen lo contrario: entre el <b>9 y el 12 %</b> en cada mes de octubre a marzo, y entre el <b>4 y el 6 %</b> de junio a septiembre. Las de 2 noches se mueven entre el <b>6 y el 12 %</b> todo el año, sin estación clara.`;
+  tabla("t7", ["Mes", ...GRUPOS.map(grupoTxt)], MESES.map((m, i) => [MES_LARGO[i], ...GRUPOS.map(g => dec(pct7(g, m)))]));
+}
+</script>
+</body>
+</html>
