@@ -695,6 +695,39 @@ g <- ggplot(precio_mes, aes(x = mes, y = precio_mediano, group = 1)) +
        x = NULL, y = "Precio mediano por noche")
 print(g)
 
+# ------------------------------------------------------------------------------
+# P8. ¿Reservan lo mismo el cliente de 1 noche y el de 7?
+# Comparo tipo de habitación, Half Board (desayuno y una comida) y cambio de habitación en las
+# reservas no canceladas del Resort. Los tipos de habitación vienen con códigos
+# anonimizados (A, D, E…), así que solo puedo decir cuál es más barata por su
+# precio mediano, no qué habitación es.
+# ------------------------------------------------------------------------------
+uno_siete <- efect %>%
+  filter(hotel == "Resort Hotel", noches %in% c(1, 7)) %>%
+  mutate(estancia = ifelse(noches == 1, "1 noche", "7 noches"))
+
+# Precio mediano de cada tipo de habitación, para saber cuál es la más barata
+efect %>%
+  filter(hotel == "Resort Hotel") %>%
+  group_by(reserved_room_type) %>%
+  summarise(precio_mediano = median(adr), reservas = n(), .groups = "drop") %>%
+  arrange(precio_mediano)
+
+# Tabla resumen: un rasgo por fila y una columna por estancia
+tabla_p8 <- uno_siete %>%
+  group_by(estancia) %>%
+  summarise(`Habitación tipo A` = mean(reserved_room_type == "A") * 100,
+            `Tipo D` = mean(reserved_room_type == "D") * 100,
+            `Tipo E` = mean(reserved_room_type == "E") * 100,
+            `Half Board (desayuno y una comida)` = mean(meal == "HB") * 100,
+            `Otra habitación distinta de la reservada` =
+              mean(as.character(reserved_room_type) != as.character(assigned_room_type)) * 100,
+            .groups = "drop") %>%
+  pivot_longer(-estancia, names_to = "rasgo", values_to = "pct") %>%
+  mutate(pct = round(pct)) %>%
+  pivot_wider(names_from = estancia, values_from = pct)
+print(tabla_p8)
+
 # ==============================================================================
 # 8. DATOS PARA LA PÁGINA DEL STORYTELLING (escenas 1 a 7)
 # Uso solo las reservas no canceladas del Resort (la tabla efect de P6).
@@ -741,7 +774,7 @@ e4 <- res %>%
             pct_gbr_irl = mean(origen == "Reino Unido e Irlanda") * 100,
             pct_verano = mean(verano) * 100,
             pct_repetidos = mean(is_repeated_guest) * 100,
-            pct_media_pension = mean(meal == "HB") * 100,             # media pensión: 5 % en 1 noche, 33 % en 7
+            pct_media_pension = mean(meal == "HB") * 100,             # Half Board (desayuno y una comida): 5 % en 1 noche, 33 % en 7
             pct_hab_a = mean(reserved_room_type == "A") * 100,       # habitación A, la más barata (los códigos están anonimizados)
             antelacion_mediana = median(lead_time),
             precio_mediano = median(adr),
@@ -761,12 +794,27 @@ e6 <- res %>% select(grupo, lead_time)
 e6 %>% group_by(grupo) %>%
   summarise(mediana = median(lead_time), pct_mas_90 = mean(lead_time > 90) * 100)
 
-# Escena 7. Mapa de calor de duración por mes (cada fila suma 100 %)
+# Escena 7. Tabla de duración por mes (cada duración suma 100 %)
 e7 <- res %>%
   count(grupo, mes) %>%
   group_by(grupo) %>%
   mutate(pct = n / sum(n) * 100) %>%
   ungroup()
+
+# Escena 6b. Qué reserva cada cliente: tabla bajo el violín (misma idea que P8)
+e8 <- res %>%
+  filter(noches %in% c(1, 7)) %>%
+  mutate(estancia = ifelse(noches == 1, "1 noche", "7 noches")) %>%
+  group_by(estancia) %>%
+  summarise(`Habitación tipo A (la más barata)` = mean(reserved_room_type == "A") * 100,
+            `Habitación tipo D` = mean(reserved_room_type == "D") * 100,
+            `Habitación tipo E` = mean(reserved_room_type == "E") * 100,
+            `Contratan Half Board (desayuno y una comida)` = mean(meal == "HB") * 100,
+            `Les dieron otra habitación distinta de la reservada` =
+              mean(as.character(reserved_room_type) != as.character(assigned_room_type)) * 100,
+            .groups = "drop") %>%
+  pivot_longer(-estancia, names_to = "rasgo", values_to = "pct")
+print(e8)
 
 # Exporto todo a un JSON que guardo junto a index.html
 datos_web <- list(
@@ -777,7 +825,8 @@ datos_web <- list(
   e4_perfil = e4,
   e5_origen = e5,
   e6_antelacion = e6 %>% mutate(grupo = as.character(grupo)),
-  e7_calor = e7 %>% mutate(grupo = as.character(grupo), mes = as.character(mes))
+  e7_calor = e7 %>% mutate(grupo = as.character(grupo), mes = as.character(mes)),
+  e8_reserva = e8
 )
 write_json(datos_web, "datos_storytelling.json", dataframe = "rows",
            digits = 2, auto_unbox = TRUE, pretty = FALSE)

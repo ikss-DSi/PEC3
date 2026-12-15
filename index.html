@@ -97,6 +97,8 @@
   button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #F0B429; outline-offset: 2px; }
   .respuesta { min-height: 28px; font-weight: 600; color: var(--tinta); }
   .oculto { display: none; }
+  .base { font-size: 15px; color: var(--tinta-2); background: var(--beige, #FCF1DD); border-radius: 6px; padding: 8px 12px; }
+  .suma { font-size: 15px; margin: 4px 0 0; }
 
   /* Deslizador fijo bajo el menú */
   .control { position: sticky; top: var(--alto-menu); z-index: 5; background: rgba(255,255,255,.97);
@@ -128,6 +130,16 @@
   .limites { border: 1px solid var(--borde); border-radius: 10px; padding: 14px 18px; }
   .limites h3 { margin-top: 0; }
   .nota { font-size: 14px; color: var(--tinta-3); }
+  /* Tabla comparativa bajo el violín */
+  table.comparar { width: 100%; border-collapse: separate; border-spacing: 0; margin: 8px 0 16px; font-size: 15px; }
+  table.comparar th { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; border-bottom: 2px solid var(--borde); }
+  table.comparar th.uno { color: var(--naranja); } table.comparar th.siete { color: var(--azul); }
+  table.comparar td { padding: 10px 12px; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+  table.comparar td:first-child { color: var(--tinta); text-align: left; }
+  table.comparar td.v { width: 30%; text-align: left; }
+  table.comparar .barra { display: inline-block; height: 10px; border-radius: 0 4px 4px 0; vertical-align: middle; margin-right: 8px; }
+  table.comparar .uno .barra { background: var(--naranja); } table.comparar .siete .barra { background: var(--azul); }
+  table.comparar tbody tr:nth-child(odd) { background: #FFFBF4; }
   a { color: var(--azul); }
   @media (max-width: 760px) {
     .menu { gap: 12px; padding: 0 12px; } .menu .marca { font-size: 18px; }
@@ -206,6 +218,7 @@
   </div>
   <p class="respuesta" id="respuesta" aria-live="polite"></p>
   <div id="revelar" class="oculto">
+    <p class="base"><b>Base: las 28.269 reservas no canceladas del Resort.</b> Cada barra es la parte de <b>todas</b> esas reservas que dura ese número de noches, así que las 14 barras suman 100 %.</p>
     <div class="grafico" id="g3" role="img" aria-label="Barras con el porcentaje de reservas según el número de noches"></div>
     <p class="desc" id="d3"></p>
     <details><summary>Ver los datos en una tabla</summary><div id="t3"></div></details>
@@ -227,6 +240,7 @@
     <p class="escena">4 · Quiénes son <span class="chip pt"><i></i>Portugal</span><span class="chip uk"><i></i>Reino Unido</span><span class="chip ie"><i></i>Irlanda</span></p>
     <h2>Cuanto más larga la estancia, más extranjero, más antelación y más verano</h2>
     <p>El punto <span class="t-uno">naranja</span> es siempre el cliente de 1 noche. El punto <span class="t-siete">azul</span> es la estancia que elijas.</p>
+    <p class="base"><b>Ojo, cambia la base:</b> aquí y en el gráfico siguiente los porcentajes se calculan <b>dentro</b> de las reservas de cada duración, no sobre el total. Por eso las 7 noches, que son el 15,7 % de todas las reservas, pueden tener un 55 % de británicos e irlandeses.</p>
     <div class="tarjetas" id="tarjetas"></div>
     <div class="clave" id="d4" aria-live="polite"></div>
     <div class="grafico" id="g4" style="height:350px" role="img" aria-label="Comparación de rasgos entre la estancia de 1 noche y la estancia elegida"></div>
@@ -236,6 +250,7 @@
   <div class="sub" id="e5" style="margin-top:40px">
     <p class="escena">5 · De dónde vienen <span class="chip pt"><i></i>Portugal</span><span class="chip uk"><i></i>Reino Unido</span><span class="chip ie"><i></i>Irlanda</span></p>
     <h2>Portugal domina las estancias cortas; Reino Unido e Irlanda, las de una semana</h2>
+    <p class="suma" id="suma5" aria-live="polite"></p>
     <div class="grafico" id="g5" style="height:480px" role="img" aria-label="Barras al 100 % con el origen de los clientes según el número de noches"></div>
     <p class="desc" id="d5"></p>
     <details><summary>Ver los datos en una tabla</summary><div id="t5"></div></details>
@@ -243,11 +258,15 @@
 
   <div class="sub" id="e6" style="margin-top:40px">
     <p class="escena">6 · Con cuánta antelación</p>
-    <h2>El de 1 noche decide en días; el de 7, con meses</h2>
+    <h2>El que se hospeda 1 noche decide en días y el de 7 lo hace en meses</h2>
     <p>Cada violín muestra cuántos días antes reservó la gente. <b>Donde el violín es más ancho, más reservas hay con esa antelación.</b> Todos tienen la misma anchura máxima, así que se comparan formas y no el tamaño de cada grupo. La caja blanca marca la mitad central de las reservas y su raya, la mediana. La franja sombreada son las reservas hechas con <b>más de 90 días</b>.</p>
     <div class="grafico" id="g6" style="height:440px" role="img" aria-label="Violines con los días de antelación según la duración de la estancia"></div>
     <p class="desc" id="d6"></p>
     <details><summary>Ver los datos en una tabla</summary><div id="t6"></div></details>
+
+    <h3>Y tampoco reservan lo mismo</h3>
+    <p>Además del momento, cambia lo que compran. El cliente de <span class="t-siete">7 noches</span> reserva habitaciones más caras y contrata Half Board (desayuno y una comida), como en un paquete de vacaciones. Los tipos de habitación vienen con códigos anonimizados, así que solo sé que la <b>A</b> es la más barata (mediana de <b>60 €</b> por noche).</p>
+    <table class="comparar" id="t8"></table>
   </div>
 </section>
 
@@ -265,10 +284,9 @@
     <div class="grafico" id="g7" role="img" aria-label="Líneas con el reparto mensual de las estancias de 1, 2 y 7 noches"></div>
     <div class="dato vacio" id="dato7" aria-hidden="true">Pasa el ratón por un mes</div>
   </div>
-  <h3>Todas las duraciones de un vistazo</h3>
-  <div class="grafico" id="g7b" style="height:300px" role="img" aria-label="Mapa de calor de duración por mes"></div>
+  <h3>Todas las duraciones mes a mes</h3>
   <p class="desc" id="d7"></p>
-  <details><summary>Ver los datos en una tabla</summary><div id="t7"></div></details>
+  <details open><summary>Ver los datos en una tabla</summary><div id="t7"></div></details>
 </section>
 
 <!-- 8. Desenlace -->
@@ -290,7 +308,7 @@
       <h3>El británico de una semana</h3>
       <ul>
         <li>Reserva con <b>4 meses</b> de antelación y llena el verano.</li>
-        <li><b>Precio:</b> paquetes cerrados de 7 noches con media pensión, que ya contrata el <b>33 %</b>, y que en agosto se venden a precio alto.</li>
+        <li><b>Precio:</b> paquetes cerrados de 7 noches con Half Board (desayuno y una comida), que ya contrata el <b>33 %</b>, y que en agosto se venden a precio alto.</li>
         <li><b>Calendario:</b> la campaña de verano tiene que salir entre <b>enero y abril</b>.</li>
         <li><b>Mercado:</b> Reino Unido e Irlanda son el <b>55 %</b> de estas reservas.</li>
       </ul>
@@ -447,7 +465,7 @@ function dibujar(D) {
   const p1 = perfil(1);
   const RASGOS = [
     ["pct_repetidos", "Clientes que repiten"],
-    ["pct_media_pension", "Contratan media pensión"],
+    ["pct_media_pension", "Half Board (desayuno y una comida)"],
     ["pct_verano", "Llegan en verano (jun a sep)"],
     ["pct_gbr_irl", "De Reino Unido e Irlanda"],
     ["pct_portugal", "De Portugal"]
@@ -464,7 +482,7 @@ function dibujar(D) {
   document.getElementById("d6").innerHTML =
     `Con <span class="t-uno">1 noche</span>, la mediana es <b>${dec(resumen6[0].med,0)} días</b> y solo el <b>${dec(resumen6[0].mas90)} %</b> reserva con más de 90 días: el violín es una base muy ancha pegada al cero. Con <span class="t-siete">7 noches</span> la mediana sube a <b>${dec(resumen6[3].med,0)} días</b> y el <b>${dec(resumen6[3].mas90)} %</b> reserva con más de 90: el violín se ensancha hacia arriba. El eje llega a 400 días; hay pocas reservas por encima.`;
 
-  tabla("t4", ["Noches", "Reservas", "% Portugal", "% R. Unido e Irlanda", "% verano (jun a sep)", "% repiten", "% media pensión", "% habitación A", "Antelación mediana (días)", "Precio mediano (€)"],
+  tabla("t4", ["Noches", "Reservas", "% Portugal", "% R. Unido e Irlanda", "% verano (jun a sep)", "% repiten", "% Half Board", "% habitación A", "Antelación mediana (días)", "Precio mediano (€)"],
         e4.map(r => [r.noches14 === 14 ? "14 o más" : r.noches14, miles(r.reservas), dec(r.pct_portugal), dec(r.pct_gbr_irl), dec(r.pct_verano), dec(r.pct_repetidos), dec(r.pct_media_pension), dec(r.pct_hab_a), dec(r.antelacion_mediana, 0), dec(r.precio_mediano, 0)]));
   const NOCHES = [...Array(14)].map((_, i) => i + 1);
   const ORIGENES = ["Portugal", "Reino Unido e Irlanda", "Resto"];
@@ -493,8 +511,8 @@ function dibujar(D) {
     // Recuadro clave: la prueba de la hipótesis
     const r = k => `<b>${dec(p1[k], 0)}</b> al <b>${dec(p[k], 0)} %</b>`;
     document.getElementById("d4").innerHTML = n === 1
-      ? `<span class="tit">Lo que muestra el gráfico</span>El cliente de <span class="t-uno">1 noche</span> es <b>61 %</b> portugués, solo <b>6 %</b> de Reino Unido e Irlanda, llega en verano (junio a septiembre) el <b>21 %</b> de las veces, repite el <b>13 %</b> y solo el <b>5 %</b> contrata media pensión. Mueve el deslizador para compararlo con estancias más largas.`
-      : `<span class="tit">Lo que muestra el gráfico</span>Comparado con <span class="t-uno">1 noche</span>, en <span class="t-siete">${nochesTxt(n)}</span> los <span class="t-pt">portugueses</span> pasan del ${r("pct_portugal")}, <span class="t-uk">Reino Unido e Irlanda</span> del ${r("pct_gbr_irl")}, la llegada en verano del ${r("pct_verano")} y la media pensión del ${r("pct_media_pension")}.`;
+      ? `<span class="tit">Lo que muestra el gráfico</span>El cliente de <span class="t-uno">1 noche</span> es <b>61 %</b> portugués, solo <b>6 %</b> de Reino Unido e Irlanda, llega en verano (junio a septiembre) el <b>21 %</b> de las veces, repite el <b>13 %</b> y solo el <b>5 %</b> contrata Half Board (desayuno y una comida). Mueve el deslizador para compararlo con estancias más largas.`
+      : `<span class="tit">Lo que muestra el gráfico</span>Comparado con <span class="t-uno">1 noche</span>, en <span class="t-siete">${nochesTxt(n)}</span> los <span class="t-pt">portugueses</span> pasan del ${r("pct_portugal")}, <span class="t-uk">Reino Unido e Irlanda</span> del ${r("pct_gbr_irl")}, la llegada en verano del ${r("pct_verano")} y el Half Board del ${r("pct_media_pension")}.`;
 
     // 4. Dumbbell
     const tr = [];
@@ -528,7 +546,16 @@ function dibujar(D) {
       customdata: NOCHES.map(k => miles(nO(k, o))),
       hovertemplate: "%{y} · " + o + "<br><b>%{x:.1f} %</b> (%{customdata} reservas)<extra></extra>"
     }));
-    Plotly.react("g5", tr5, base({barmode: "stack", bargap: 0.2, margin: {l: 90, r: 20, t: 36, b: 40},
+    const tot5 = k => ORIGENES.reduce((a, o) => a + nO(k, o), 0);
+    const ann5 = NOCHES.map((k, i) => ({x: 1.01, y: yLab[i], xref: "paper", yref: "y", xanchor: "left", showarrow: false,
+      text: k === n ? "<b>" + miles(tot5(k)) + "</b>" : miles(tot5(k)),
+      font: {size: k === n ? 14 : 12, color: k === n ? "#1F2933" : "#9AA5B1"}}));
+    ann5.push({x: 1.01, xref: "paper", yref: "paper", y: 1, yanchor: "bottom", xanchor: "left", showarrow: false,
+      text: "<b>Total</b>", font: {size: 12, color: "#52606D"}});
+    document.getElementById("suma5").innerHTML = `<b>${nochesTxt(n)}:</b> ` + ORIGENES.map(o =>
+      `<span class="${o === "Portugal" ? "t-pt" : o === "Resto" ? "" : "t-uk"}">${o}</span> <b>${dec(pctO(n, o))} %</b> (${miles(nO(n, o))})`).join(" + ") +
+      ` = <b>${miles(tot5(n))} reservas</b>`;
+    Plotly.react("g5", tr5, base({barmode: "stack", bargap: 0.2, margin: {l: 90, r: 70, t: 36, b: 40}, annotations: ann5,
       xaxis: ejeX({range: [0, 100], ticksuffix: " %", showgrid: false}),
       yaxis: {autorange: "reversed", showgrid: false, ticks: "", tickfont: {size: 12}},
       showlegend: true, legend: {orientation: "h", x: 0, y: 1.08, traceorder: "normal"}}), CONF);
@@ -554,6 +581,19 @@ function dibujar(D) {
   const sl = document.getElementById("noches");
   sl.addEventListener("input", () => actualizar(+sl.value));
   actualizar(+sl.value);
+
+  // ---------- 6b. Tabla: qué reserva cada cliente ----------
+  if (D.e8_reserva) {
+    const rasgos8 = [...new Set(D.e8_reserva.map(r => r.rasgo))];
+    const nombre8 = ras => /pensi|Half Board/i.test(ras) ? "Contratan Half Board (desayuno y una comida)" : ras;
+    const v8 = (ras, est) => D.e8_reserva.find(r => r.rasgo === ras && r.estancia === est).pct;
+    const celda = (pct, cls) => `<td class="v ${cls}"><span class="barra" style="width:${Math.max(2, pct * 0.9)}px"></span><b>${dec(pct, 0)} %</b></td>`;
+    document.getElementById("t8").innerHTML =
+      `<caption class="nota" style="caption-side:bottom;text-align:left;padding-top:6px">Reservas no canceladas del Resort de 1 y de 7 noches.</caption>` +
+      `<thead><tr><th scope="col" style="text-align:left">Rasgo</th><th scope="col" class="uno" style="text-align:left">1 noche</th><th scope="col" class="siete" style="text-align:left">7 noches</th></tr></thead><tbody>` +
+      rasgos8.map(ras => `<tr><td>${nombre8(ras)}</td>${celda(v8(ras, "1 noche"), "uno")}${celda(v8(ras, "7 noches"), "siete")}</tr>`).join("") +
+      "</tbody>";
+  }
 
   // ---------- 7. Cuándo vienen ----------
   const e7 = D.e7_calor;
@@ -583,16 +623,8 @@ function dibujar(D) {
     pts => `<b>${pts[0].customdata[0]}</b><br>` + pts.map(p =>
       `<span style="color:${COL7[p.customdata[3]]};font-weight:700">${p.customdata[2]}</span>: <b>${dec(p.y)} %</b> <span style="color:#7B8794">(${p.customdata[1]} reservas)</span>`).join("<br>")));
 
-  Plotly.newPlot("g7b", [{
-    type: "heatmap", x: MES_ES, y: GRUPOS.map(grupoTxt), z: GRUPOS.map(g => MESES.map(m => pct7(g, m))),
-    colorscale: [[0, BEIGE], [0.5, CELESTE], [1, MARINO]], xgap: 2, ygap: 2,
-    colorbar: {title: {text: "%", side: "top"}, ticksuffix: " %", thickness: 12, len: 0.9},
-    customdata: GRUPOS.map(g => MESES.map(m => miles(n7(g, m)))),
-    hovertemplate: "%{y} · %{x}<br><b>%{z:.1f} %</b> (%{customdata} reservas)<extra></extra>"
-  }], base({margin: {l: 100, r: 20, t: 10, b: 40}, xaxis: ejeX({showline: false, ticks: ""}),
-            yaxis: {autorange: "reversed", ticks: "", showgrid: false}}), CONF);
   document.getElementById("d7").innerHTML =
-    `Reparto de cada duración entre los meses de llegada; cada fila suma 100 %. Las estancias de <span class="t-siete">7 noches</span> pasan del <b>2 %</b> en enero al <b>15,5 %</b> en agosto. Las de <span class="t-uno">1 noche</span> hacen lo contrario: entre el <b>9 y el 12 %</b> en cada mes de octubre a marzo, y entre el <b>4 y el 6 %</b> de junio a septiembre. Las de 2 noches se mueven entre el <b>6 y el 12 %</b> todo el año, sin estación clara.`;
+    `Reparto de cada duración entre los meses de llegada; cada columna de la tabla suma 100 %. Las estancias de <span class="t-siete">7 noches</span> pasan del <b>2 %</b> en enero al <b>15,5 %</b> en agosto. Las de <span class="t-uno">1 noche</span> hacen lo contrario: entre el <b>9 y el 12 %</b> en cada mes de octubre a marzo, y entre el <b>4 y el 6 %</b> de junio a septiembre. Las de 2 noches se mueven entre el <b>6 y el 12 %</b> todo el año, sin estación clara.`;
   tabla("t7", ["Mes", ...GRUPOS.map(grupoTxt)], MESES.map((m, i) => [MES_LARGO[i], ...GRUPOS.map(g => dec(pct7(g, m)))]));
 }
 </script>
