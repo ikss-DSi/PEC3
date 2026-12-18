@@ -1,9 +1,12 @@
 # ==============================================================================
-# 7. MIS PREGUNTAS
-# Ejecuto este script después del notebook hotel_bookings.R (secciones 1 a 6),
-# porque uso las tablas x, is_local y dia que crea el notebook.
-# Antes de empezar reinicio R y compruebo que nrow(x) da 117.395. Si sale otro
-# número, he vuelto a cargar los datos sin limpiar.
+# MIS PREGUNTAS · PEC 3 · Un hotel, dos clientes
+# Autor: Iker Serrato
+# Datos: hotel_bookings.csv (Antonio, Almeida y Nunes, 2019, CC BY 4.0).
+# El script funciona solo: carga el CSV, lo limpia y responde mis preguntas.
+# La limpieza sigue los mismos criterios que el notebook del curso (Minguillón,
+# UOC), que no incluyo en el repositorio por ser material de la asignatura.
+# Antes de ejecutarlo dejo el CSV en la misma carpeta y fijo esa carpeta con
+# Session > Set Working Directory > To Source File Location.
 # ==============================================================================
 
 # Paquetes ---------------------------------------------------------------------
@@ -20,9 +23,36 @@ library(patchwork)    # junto el marimekko y su tabla en una sola figura
 library(gridExtra)    # convierto la tabla en un objeto que se puede dibujar
 library(jsonlite)     # exporto los datos que lee la página web
 
+# Carga y limpieza --------------------------------------------------------------
+# Leo el CSV tal como viene: 119.390 reservas y 32 columnas.
+x <- read.csv("hotel_bookings.csv", stringsAsFactors = TRUE)
+
+# Quito lo que no puede ser una reserva real, con los mismos criterios que el
+# notebook del curso:
+# - 5 o más adultos, niños o bebés: son grupos mal registrados o errores.
+# - precio por noche de 0 o menos, o de 1.000 € o más (hay uno de 5.400 €).
+# - estancias de 0 noches o reservas sin ninguna persona.
+# Uso filter() y no corchetes porque filter() también descarta las 4 reservas
+# sin dato de niños. Con corchetes, el notebook las convierte en 4 filas vacías
+# y por eso allí salen 117.395 filas; aquí salen 117.391, las mismas reservas.
+x <- x %>%
+  filter(adults < 5, children < 5, babies < 5,
+         adr > 0, adr < 1000,
+         stays_in_week_nights + stays_in_weekend_nights > 0,
+         adults + children + babies > 0)
+nrow(x)  # 117.391
+
+# Variables que uso en el resto del script:
+# - is_local: Portugal frente al resto de países (P2).
+# - dia: fecha de llegada, uniendo año, mes y día.
+x$is_local <- ifelse(x$country == "PRT", "Portugal Resident", "International")
+x$dia <- make_date(x$arrival_date_year,
+                   match(as.character(x$arrival_date_month), month.name),
+                   x$arrival_date_day_of_month)
+
 # Preparación común ------------------------------------------------------------
-# El notebook convirtió is_canceled en factor en la sección 4, así que lo paso
-# a número: 0 no cancelada, 1 cancelada. Así puedo calcular tasas con mean().
+# Me aseguro de que is_canceled sea un número: 0 no cancelada, 1 cancelada.
+# Así puedo calcular tasas con mean().
 x$cancel <- as.numeric(as.character(x$is_canceled))
 # Ordeno los meses como en el calendario, porque R los ordena por abecedario.
 x$mes <- factor(x$arrival_date_month, levels = month.name)
